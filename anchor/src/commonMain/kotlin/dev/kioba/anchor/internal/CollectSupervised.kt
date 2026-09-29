@@ -21,11 +21,15 @@ import kotlinx.coroutines.supervisorScope
  * platform's default uncaught-exception path: desktop JVM logs it, Android
  * crashes the app, Kotlin/Native aborts the process. The handler makes a failed
  * flow end quietly on every platform.
+ *
+ * Each flow also gets its own [HandledEscape] record, so an exception that
+ * already reached the error handlers inside one flow is not routed again by
+ * that flow's outer `catch`.
  */
 internal suspend fun List<Flow<*>>.collectSupervised(): Unit =
   supervisorScope {
     val containment = CoroutineExceptionHandler { _, _ -> }
     for (flow in this@collectSupervised) {
-      launch(containment, start = CoroutineStart.UNDISPATCHED) { flow.collect() }
+      launch(containment + HandledEscape(), start = CoroutineStart.UNDISPATCHED) { flow.collect() }
     }
   }

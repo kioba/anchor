@@ -2,6 +2,8 @@ package dev.kioba.anchor
 
 import dev.kioba.anchor.internal.Inbox
 import dev.kioba.anchor.internal.InboxedFlow
+import dev.kioba.anchor.internal.isHandledEscape
+import dev.kioba.anchor.internal.recordHandledEscape
 import dev.kioba.anchor.internal.safeExecute
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -52,8 +54,13 @@ public class SubscriptionsScope<R, S, Err> internal constructor(
     action: suspend Anchor<R, S, Err>.(I) -> Unit,
   ): Flow<I> =
     onEach { value ->
-      safeExecute(anchor, onDomainError, defect) {
-        anchor.action(value)
+      try {
+        safeExecute(anchor, onDomainError, defect) {
+          anchor.action(value)
+        }
+      } catch (e: Throwable) {
+        recordHandledEscape(e)
+        throw e
       }
     }
 
@@ -93,8 +100,14 @@ public class SubscriptionsScope<R, S, Err> internal constructor(
    */
   public fun <T> Flow<T>.anchorErrors(): Flow<T> =
     catch { error ->
-      safeExecute(anchor, onDomainError, defect) {
-        throw error
+      if (isHandledEscape(error)) throw error
+      try {
+        safeExecute(anchor, onDomainError, defect) {
+          throw error
+        }
+      } catch (e: Throwable) {
+        recordHandledEscape(e)
+        throw e
       }
     }
 
