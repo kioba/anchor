@@ -2,6 +2,7 @@ package dev.kioba.anchor
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
@@ -17,6 +18,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 
 private sealed interface LoadEvent : Event {
   data class Load(val fail: Boolean) : LoadEvent
@@ -280,30 +282,30 @@ class SubscriptionIsolationTest {
       }
     }
 
-  /**
-   * Pins current behavior that plans/030 is expected to change; update this
-   * test there, nothing else in this file depends on it.
-   *
-   * `TimeoutCancellationException` is a `CancellationException`: fatal to
-   * `safeExecute`, so it ends the listener and is never reported.
-   */
   @Test
-  fun `a timeout inside an anchor action ends its listener without reaching defect`(): Unit =
+  fun `a timeout inside an anchor action is routed to defect and the listener survives`(): Unit =
     runBlocking {
+      val loads = MutableStateFlow<List<Boolean>>(emptyList())
       val defects = MutableStateFlow<List<Throwable>>(emptyList())
       val ended = MutableStateFlow<List<String>>(emptyList())
       val anchor =
         subscribedAnchor(defect = { e -> defects.update { it + e } }) {
           connect<LoadEvent.Load> { events ->
-            events.anchor { withTimeout(1) { awaitCancellation() } }.recordEnd(ended, "load")
+            events
+              .anchor { event ->
+                if (event.fail) withTimeout(1) { awaitCancellation() }
+                loads.update { it + event.fail }
+              }.recordEnd(ended, "load")
           }
         }
 
       anchor.whileSubscribed {
         anchor.emit { LoadEvent.Load(fail = true) }
-        ended.awaitSize(1)
+        anchor.emit { LoadEvent.Load(fail = false) }
 
-        assertEquals(emptyList(), defects.value)
+        assertEquals(listOf(false), loads.awaitSize(1))
+        assertIs<TimeoutCancellationException>(defects.value.single())
+        assertEquals(emptyList(), ended.value)
       }
     }
 
