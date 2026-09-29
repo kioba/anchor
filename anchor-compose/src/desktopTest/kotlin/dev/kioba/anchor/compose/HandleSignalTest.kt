@@ -12,14 +12,10 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.lifecycle.Lifecycle
 import dev.kioba.anchor.EmptyEffect
 import dev.kioba.anchor.RememberAnchorScope
-import dev.kioba.anchor.SignalProvider
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.withTimeout
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
@@ -79,36 +75,34 @@ private class SignalSubscribers {
     get() = attachments.get()
 
   /**
-   * Counts the collectors of [signals].
+   * Counts the collectors of [source].
    *
-   * `onSubscription` runs once the upstream subscription is registered, so a signal posted after
-   * [count] goes up reaches the collector. The decrement runs after the upstream slot is freed.
+   * The count goes up as a collector starts attaching. A signal posted before the upstream has finished
+   * attaching is held and handed over once it has, so posting at that point is safe. The count goes down after
+   * the upstream has detached, so a signal posted at count 0 is held.
    */
-  fun wrap(signals: Flow<SignalProvider>): Flow<SignalProvider> =
-    flow {
-      var subscribed = false
-      try {
-        emitAll(
-          (signals as SharedFlow<SignalProvider>).onSubscription {
-            subscribed = true
-            attached.incrementAndGet()
-            attachments.incrementAndGet()
-          },
-        )
-      } finally {
-        if (subscribed) attached.decrementAndGet()
+  fun wrap(source: SignalSource): SignalSource =
+    SignalSource { accepts ->
+      flow {
+        attached.incrementAndGet()
+        attachments.incrementAndGet()
+        try {
+          emitAll(source.signalsMatching(accepts))
+        } finally {
+          attached.decrementAndGet()
+        }
       }
     }
 }
 
-/** Provides [content] with the enclosing RememberAnchor's signal stream, counted by [subscribers]. */
+/** Provides [content] with the enclosing RememberAnchor's signal source, counted by [subscribers]. */
 @Composable
 private fun CountSubscribers(
   subscribers: SignalSubscribers,
   content: @Composable () -> Unit,
 ) {
-  val signals = LocalSignals.current
-  val counted = remember(signals) { subscribers.wrap(signals) }
+  val source = LocalSignals.current
+  val counted = remember(source) { subscribers.wrap(source) }
   CompositionLocalProvider(LocalSignals provides counted, content = content)
 }
 
