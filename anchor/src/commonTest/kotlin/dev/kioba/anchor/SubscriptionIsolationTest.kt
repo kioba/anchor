@@ -255,30 +255,30 @@ class SubscriptionIsolationTest {
       }
     }
 
-  /**
-   * Pins current behavior that plans/030 is expected to change; update this
-   * test there, nothing else in this file depends on it.
-   *
-   * `RaisedException` is a `CancellationException`, which `safeExecute` treats
-   * as fatal, so with no `onDomainError` it bypasses `defect`.
-   */
   @Test
-  fun `an unhandled domain error inside an anchor action ends its listener without reaching defect`(): Unit =
+  fun `a domain error with only defect configured is routed and the listener survives`(): Unit =
     runBlocking {
+      val loads = MutableStateFlow<List<Boolean>>(emptyList())
       val defects = MutableStateFlow<List<Throwable>>(emptyList())
       val ended = MutableStateFlow<List<String>>(emptyList())
       val anchor =
         subscribedAnchor(defect = { e -> defects.update { it + e } }) {
           connect<LoadEvent.Load> { events ->
-            events.anchor { raise(TestError.NotFound) }.recordEnd(ended, "load")
+            events
+              .anchor { event ->
+                if (event.fail) raise(TestError.NotFound)
+                loads.update { it + event.fail }
+              }.recordEnd(ended, "load")
           }
         }
 
       anchor.whileSubscribed {
         anchor.emit { LoadEvent.Load(fail = true) }
-        ended.awaitSize(1)
+        anchor.emit { LoadEvent.Load(fail = false) }
 
-        assertEquals(emptyList(), defects.value)
+        assertEquals(listOf(false), loads.awaitSize(1))
+        assertEquals(TestError.NotFound, assertIs<DomainDefectException>(defects.value.single()).error)
+        assertEquals(emptyList(), ended.value)
       }
     }
 
