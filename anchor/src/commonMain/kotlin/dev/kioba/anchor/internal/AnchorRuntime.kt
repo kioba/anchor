@@ -17,12 +17,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ClosedSendChannelException
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.onCompletion
@@ -52,10 +51,7 @@ internal class AnchorRuntime<R, S, Err>(
   @Suppress("ktlint:standard:backing-property-naming", "PropertyName")
   internal val _viewState: MutableStateFlow<S> = MutableStateFlow(initialState())
 
-  @PublishedApi
-  @Suppress("ktlint:standard:backing-property-naming", "PropertyName")
-  internal val _signals: MutableSharedFlow<SignalProvider> =
-    MutableSharedFlow(extraBufferCapacity = 64)
+  internal val signalBus: SignalBus = SignalBus()
 
   /**
    * Every `emit {}` goes through this channel, in call order. Nothing reads
@@ -85,7 +81,12 @@ internal class AnchorRuntime<R, S, Err>(
 
   override val viewState: StateFlow<S> = _viewState.asStateFlow()
 
-  override val signals: SharedFlow<SignalProvider> = _signals.asSharedFlow()
+  override val signals: SharedFlow<SignalProvider> = signalBus.signals
+
+  internal fun signalsMatching(
+    accepts: (Signal) -> Boolean,
+  ): Flow<SignalProvider> =
+    signalBus.signalsMatching(accepts)
 
   internal suspend fun consumeInitial() {
     init?.invoke(this@AnchorRuntime)
@@ -157,8 +158,6 @@ internal class AnchorRuntime<R, S, Err>(
     events.drain()
   }
 
-  // DSL
-
   override val state: S
     get() = _viewState.value
 
@@ -200,6 +199,11 @@ internal class AnchorRuntime<R, S, Err>(
    * identity comparison to ensure a job only removes itself, never a newer job that
    * may have replaced it.
    *
+   * The new job is registered under the lock but awaited outside it: the job's own cleanup takes the same lock, and
+   * other keys must not wait for it.
+   * A [RaisedException] thrown by [block] is rethrown after the job is joined: the failed job's cancellation makes
+   * `join()` complete normally, but the domain error must still reach the caller.
+   *
    * @param key Identifier for this cancellable operation. Operations with the same
    *        key will cancel each other.
    * @param block The operation to execute. If a previous operation with the same key
@@ -214,11 +218,9 @@ internal class AnchorRuntime<R, S, Err>(
 
       val jobToWait =
         jobsMutex.withLock {
-          // Cancel and remove old job if it exists
           val oldJob = jobs.remove(key)
           oldJob?.cancelAndJoin()
 
-          // Create new job (don't wait while holding lock!)
           val newJob =
             launch {
               try {
@@ -227,8 +229,6 @@ internal class AnchorRuntime<R, S, Err>(
                 raised = e
                 throw e
               } finally {
-                // Clean up completed job to prevent memory leak
-                // Only remove if this job is still the current one for this key
                 jobsMutex.withLock {
                   if (jobs[key] === coroutineContext[Job]) {
                     jobs.remove(key)
@@ -237,15 +237,11 @@ internal class AnchorRuntime<R, S, Err>(
               }
             }
 
-          // Store the new job while still holding the lock
           newJob.also { jobs[key] = it }
         }
 
-      // Wait for the job to complete (outside the lock)
       jobToWait.join()
 
-      // Propagate RaisedException after join — CancellationException semantics
-      // cause join() to complete normally, but the domain error must propagate.
       raised?.let { throw it }
     }
   }
@@ -254,7 +250,7 @@ internal class AnchorRuntime<R, S, Err>(
     block: SignalScope.() -> Signal,
   ) {
     val signal = SignalScope.block()
-    _signals.emit(SignalProvider { signal })
+    signalBus.post(SignalProvider { signal })
   }
 
   override suspend fun emit(

@@ -10,14 +10,12 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.lifecycle.Lifecycle
-import dev.kioba.anchor.SignalProvider
+import dev.kioba.anchor.EmptyEffect
+import dev.kioba.anchor.RememberAnchorScope
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.withTimeout
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
@@ -43,8 +41,22 @@ private suspend fun TestAnchor.postCounted(
   }
 }
 
-/** The runtime's signal buffer: `MutableSharedFlow(extraBufferCapacity = 64)` in `AnchorRuntime`. */
+/** The live buffer of the anchor's signal streams: `SignalBus.HELD_CAPACITY` in the `anchor` module. */
 private const val SIGNAL_BUFFER = 64
+
+/** An anchor whose `init` posts [signals], then completes [posted]. */
+private fun RememberAnchorScope.initSignalAnchor(
+  signals: List<TestSignal>,
+  posted: CompletableDeferred<Unit>,
+): TestAnchor =
+  create(
+    initialState = ::TestState,
+    effectScope = { EmptyEffect },
+    init = {
+      signals.forEach { signal -> post { signal } }
+      posted.complete(Unit)
+    },
+  )
 
 /**
  * Counts the collectors attached to the anchor's signal stream, so a test can wait for a
@@ -63,36 +75,34 @@ private class SignalSubscribers {
     get() = attachments.get()
 
   /**
-   * Counts the collectors of [signals].
+   * Counts the collectors of [source].
    *
-   * `onSubscription` runs once the upstream subscription is registered, so a signal posted after
-   * [count] goes up reaches the collector. The decrement runs after the upstream slot is freed.
+   * The count goes up as a collector starts attaching. A signal posted before the upstream has finished
+   * attaching is held and handed over once it has, so posting at that point is safe. The count goes down after
+   * the upstream has detached, so a signal posted at count 0 is held.
    */
-  fun wrap(signals: Flow<SignalProvider>): Flow<SignalProvider> =
-    flow {
-      var subscribed = false
-      try {
-        emitAll(
-          (signals as SharedFlow<SignalProvider>).onSubscription {
-            subscribed = true
-            attached.incrementAndGet()
-            attachments.incrementAndGet()
-          },
-        )
-      } finally {
-        if (subscribed) attached.decrementAndGet()
+  fun wrap(source: SignalSource): SignalSource =
+    SignalSource { accepts ->
+      flow {
+        attached.incrementAndGet()
+        attachments.incrementAndGet()
+        try {
+          emitAll(source.signalsMatching(accepts))
+        } finally {
+          attached.decrementAndGet()
+        }
       }
     }
 }
 
-/** Provides [content] with the enclosing RememberAnchor's signal stream, counted by [subscribers]. */
+/** Provides [content] with the enclosing RememberAnchor's signal source, counted by [subscribers]. */
 @Composable
 private fun CountSubscribers(
   subscribers: SignalSubscribers,
   content: @Composable () -> Unit,
 ) {
-  val signals = LocalSignals.current
-  val counted = remember(signals) { subscribers.wrap(signals) }
+  val source = LocalSignals.current
+  val counted = remember(source) { subscribers.wrap(source) }
   CompositionLocalProvider(LocalSignals provides counted, content = content)
 }
 
@@ -193,8 +203,8 @@ class HandleSignalTest {
     }
 
   /**
-   * Toast(2) is posted while no collector is attached. The signal stream has no replay, so it is
-   * dropped, not delivered on restart. Plan 024 (#266) changes the expected result to `[1, 2, 3]`.
+   * Toast(2) is posted while no collector is attached. It is held and delivered once the collector
+   * re-attaches, ahead of Toast(3).
    */
   @Test
   fun `collection stops below STARTED and resumes on restart`() =
@@ -224,7 +234,61 @@ class HandleSignalTest {
       postAndAwait(post, TestSignal.Toast(3))
       waitUntil(conditionDescription = "Toast(3) handled", timeoutMillis = 5_000) { 3 in received }
       drainUiThread()
-      assertEquals(listOf(1, 3), received.toList())
+      assertEquals(listOf(1, 2, 3), received.toList())
+    }
+
+  @Test
+  fun `signals posted from init reach two typed handlers`() =
+    runComposeUiTest {
+      val posted = CompletableDeferred<Unit>()
+      val toasts = CopyOnWriteArrayList<Int>()
+      val others = CopyOnWriteArrayList<TestSignal.Other>()
+      setContent {
+        RememberAnchor(
+          scope = { initSignalAnchor(listOf(TestSignal.Other, TestSignal.Toast(1)), posted) },
+          customKey = "init-two-handlers",
+        ) {
+          HandleSignal<TestSignal.Toast> { toasts += it.n }
+          HandleSignal<TestSignal.Other> { others += it }
+        }
+      }
+
+      waitUntil(conditionDescription = "both init signals handled", timeoutMillis = 5_000) {
+        toasts.isNotEmpty() && others.isNotEmpty()
+      }
+      drainUiThread()
+      assertEquals(listOf(1), toasts.toList())
+      assertEquals(listOf(TestSignal.Other), others.toList())
+    }
+
+  /** The Toast handler attaches first. It must leave the held Other for the Other handler. */
+  @Test
+  fun `each typed handler attaching after init receives only its own held signal`() =
+    runComposeUiTest {
+      val posted = CompletableDeferred<Unit>()
+      val toasts = CopyOnWriteArrayList<Int>()
+      val others = CopyOnWriteArrayList<TestSignal.Other>()
+      var showHandlers by mutableStateOf(false)
+      setContent {
+        RememberAnchor(
+          scope = { initSignalAnchor(listOf(TestSignal.Other, TestSignal.Toast(1)), posted) },
+          customKey = "init-late-handlers",
+        ) {
+          if (showHandlers) {
+            HandleSignal<TestSignal.Toast> { toasts += it.n }
+            HandleSignal<TestSignal.Other> { others += it }
+          }
+        }
+      }
+      waitUntil(conditionDescription = "init posted", timeoutMillis = 5_000) { posted.isCompleted }
+
+      runOnUiThread { showHandlers = true }
+      waitUntil(conditionDescription = "both held signals handled", timeoutMillis = 5_000) {
+        toasts.isNotEmpty() && others.isNotEmpty()
+      }
+      drainUiThread()
+      assertEquals(listOf(1), toasts.toList())
+      assertEquals(listOf(TestSignal.Other), others.toList())
     }
 
   /**
