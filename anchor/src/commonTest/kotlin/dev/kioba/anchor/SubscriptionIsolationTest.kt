@@ -1,15 +1,12 @@
 package dev.kioba.anchor
 
-import dev.kioba.anchor.internal.AnchorRuntime
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
@@ -18,10 +15,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import kotlinx.coroutines.yield
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 private sealed interface LoadEvent : Event {
   data class Load(val fail: Boolean) : LoadEvent
@@ -47,73 +42,30 @@ private class LoadFailure(message: String) : RuntimeException(message)
  */
 class SubscriptionIsolationTest {
 
-  private fun createAnchor(
-    onDomainError: (suspend ErrorScope<EmptyEffect, TestState>.(TestError) -> Unit)? = null,
-    defect: (suspend ErrorScope<EmptyEffect, TestState>.(Throwable) -> Unit)? = null,
-    subscriptions: suspend SubscriptionsScope<EmptyEffect, TestState, TestError>.() -> Unit,
-  ): AnchorRuntime<EmptyEffect, TestState, TestError> =
-    AnchorRuntime(
-      initialState = { TestState(value = 0) },
-      effectScope = { EmptyEffect },
-      subscriptions = subscriptions,
-      onDomainError = onDomainError,
-      defect = defect,
-    )
-
-  /**
-   * Subscribes, waits until [listeners] handlers are attached, and runs
-   * [block] with the job that parents every listener. Always tears the
-   * listeners down, so none outlives the test.
-   */
-  private suspend fun AnchorRuntime<EmptyEffect, TestState, TestError>.withListeners(
-    listeners: Int,
-    block: suspend (supervisor: Job) -> Unit,
-  ): Unit =
-    coroutineScope {
-      val supervisor = CompletableDeferred<Job>()
-      val subscriber = launch { supervisor.complete(subscribe()) }
-      try {
-        val job = supervisor.await()
-        withTimeout(2_000) {
-          while (_emitter.subscriptionCount.value < listeners) yield()
-        }
-        block(job)
-      } finally {
-        subscriber.cancelAndJoin()
-      }
-    }
-
-  private suspend fun Job.awaitLiveListeners(count: Int) {
-    withTimeout(2_000) {
-      while (children.count() != count) yield()
-    }
-  }
-
-  private suspend fun <T> MutableStateFlow<List<T>>.awaitSize(size: Int): List<T> =
-    withTimeout(2_000) { first { it.size >= size } }
-
   @Test
   fun `a defect thrown inside an anchor action is routed and the listener survives`(): Unit =
     runBlocking {
       val loads = MutableStateFlow<List<Boolean>>(emptyList())
       val defects = MutableStateFlow<List<String?>>(emptyList())
+      val ended = MutableStateFlow<List<String>>(emptyList())
       val anchor =
-        createAnchor(defect = { e -> defects.update { it + e.message } }) {
+        subscribedAnchor(defect = { e -> defects.update { it + e.message } }) {
           connect<LoadEvent.Load> { events ->
-            events.anchor { event ->
-              if (event.fail) throw LoadFailure("action failed")
-              loads.update { it + event.fail }
-            }
+            events
+              .anchor { event ->
+                if (event.fail) throw LoadFailure("action failed")
+                loads.update { it + event.fail }
+              }.recordEnd(ended, "load")
           }
         }
 
-      anchor.withListeners(listeners = 1) { supervisor ->
+      anchor.whileSubscribed {
         anchor.emit { LoadEvent.Load(fail = true) }
         anchor.emit { LoadEvent.Load(fail = false) }
 
         assertEquals(listOf(false), loads.awaitSize(1))
         assertEquals(listOf<String?>("action failed"), defects.value)
-        supervisor.awaitLiveListeners(1)
+        assertEquals(emptyList(), ended.value)
       }
     }
 
@@ -122,26 +74,32 @@ class SubscriptionIsolationTest {
     runBlocking {
       val loads = MutableStateFlow<List<Boolean>>(emptyList())
       val errors = MutableStateFlow<List<TestError>>(emptyList())
+      val ended = MutableStateFlow<List<String>>(emptyList())
       val anchor =
-        createAnchor(onDomainError = { error -> errors.update { it + error } }) {
+        subscribedAnchor(onDomainError = { error -> errors.update { it + error } }) {
           connect<LoadEvent.Load> { events ->
-            events.anchor { event ->
-              if (event.fail) raise(TestError.NotFound)
-              loads.update { it + event.fail }
-            }
+            events
+              .anchor { event ->
+                if (event.fail) raise(TestError.NotFound)
+                loads.update { it + event.fail }
+              }.recordEnd(ended, "load")
           }
         }
 
-      anchor.withListeners(listeners = 1) { supervisor ->
+      anchor.whileSubscribed {
         anchor.emit { LoadEvent.Load(fail = true) }
         anchor.emit { LoadEvent.Load(fail = false) }
 
         assertEquals(listOf(false), loads.awaitSize(1))
         assertEquals(listOf<TestError>(TestError.NotFound), errors.value)
-        supervisor.awaitLiveListeners(1)
+        assertEquals(emptyList(), ended.value)
       }
     }
 
+  /**
+   * The error is routed once and the listener is gone: the next `Load` is never
+   * seen, and the listener is not restarted, so it never receives a second `Created`.
+   */
   @Test
   fun `a handled error thrown upstream of anchor ends the listener`(): Unit =
     runBlocking {
@@ -149,34 +107,33 @@ class SubscriptionIsolationTest {
       val loads = MutableStateFlow<List<Boolean>>(emptyList())
       val probes = MutableStateFlow<List<Event>>(emptyList())
       val defects = MutableStateFlow<List<String?>>(emptyList())
+      val ended = MutableStateFlow<List<String>>(emptyList())
       val anchor =
-        createAnchor(defect = { e -> defects.update { it + e.message } }) {
+        subscribedAnchor(defect = { e -> defects.update { it + e.message } }) {
           connect<Event> { events ->
             events
               .onEach { event -> received.update { it + event } }
               .map { event ->
                 if (event is LoadEvent.Load && event.fail) throw LoadFailure("upstream failed")
                 event
-              }
-              .anchor { event -> if (event is LoadEvent.Load) loads.update { it + event.fail } }
+              }.anchor { event -> if (event is LoadEvent.Load) loads.update { it + event.fail } }
+              .recordEnd(ended, "load")
           }
           connect<LoadEvent.Probe> { events -> events.onEach { event -> probes.update { it + event } } }
         }
 
-      anchor.withListeners(listeners = 2) { supervisor ->
+      anchor.whileSubscribed {
         anchor.emit { LoadEvent.Load(fail = true) }
         assertEquals(listOf<String?>("upstream failed"), defects.awaitSize(1))
-        supervisor.awaitLiveListeners(1)
+        assertEquals(listOf("load"), ended.awaitSize(1))
 
         anchor.emit { LoadEvent.Load(fail = false) }
         anchor.emit { LoadEvent.Probe }
         probes.awaitSize(1)
 
-        // Routed once, then gone: the next Load is never seen, and the
-        // listener does not come back (no second Created).
         assertEquals(listOf(Created, LoadEvent.Load(fail = true)), received.value)
         assertEquals(emptyList(), loads.value)
-        assertEquals(1, anchor._emitter.subscriptionCount.value)
+        assertEquals(listOf("load"), ended.value)
       }
     }
 
@@ -187,8 +144,9 @@ class SubscriptionIsolationTest {
       val loads = MutableStateFlow<List<Int>>(emptyList())
       val probes = MutableStateFlow<List<Event>>(emptyList())
       val defects = MutableStateFlow<List<String?>>(emptyList())
+      val ended = MutableStateFlow<List<String>>(emptyList())
       val anchor =
-        createAnchor(defect = { e -> defects.update { it + e.message } }) {
+        subscribedAnchor(defect = { e -> defects.update { it + e.message } }) {
           connect<LoadEvent.Load> { events ->
             events
               .flatMapLatest { event ->
@@ -197,14 +155,15 @@ class SubscriptionIsolationTest {
                   emit(1)
                 }
               }.anchor { value -> loads.update { it + value } }
+              .recordEnd(ended, "load")
           }
           connect<LoadEvent.Probe> { events -> events.onEach { event -> probes.update { it + event } } }
         }
 
-      anchor.withListeners(listeners = 2) { supervisor ->
+      anchor.whileSubscribed {
         anchor.emit { LoadEvent.Load(fail = true) }
         assertEquals(listOf<String?>("fetch failed"), defects.awaitSize(1))
-        supervisor.awaitLiveListeners(1)
+        assertEquals(listOf("load"), ended.awaitSize(1))
 
         anchor.emit { LoadEvent.Load(fail = false) }
         anchor.emit { LoadEvent.Probe }
@@ -220,8 +179,9 @@ class SubscriptionIsolationTest {
   fun `catching inside the flatMapLatest inner flow keeps the listener alive`(): Unit =
     runBlocking {
       val loads = MutableStateFlow<List<Int>>(emptyList())
+      val ended = MutableStateFlow<List<String>>(emptyList())
       val anchor =
-        createAnchor(defect = { throw AssertionError("defect must not be reached") }) {
+        subscribedAnchor(defect = { throw AssertionError("defect must not be reached") }) {
           connect<LoadEvent.Load> { events ->
             events
               .flatMapLatest { event ->
@@ -230,15 +190,16 @@ class SubscriptionIsolationTest {
                   emit(1)
                 }.catch { emit(-1) }
               }.anchor { value -> loads.update { it + value } }
+              .recordEnd(ended, "load")
           }
         }
 
-      anchor.withListeners(listeners = 1) { supervisor ->
+      anchor.whileSubscribed {
         anchor.emit { LoadEvent.Load(fail = true) }
         anchor.emit { LoadEvent.Load(fail = false) }
 
         assertEquals(listOf(-1, 1), loads.awaitSize(2))
-        supervisor.awaitLiveListeners(1)
+        assertEquals(emptyList(), ended.value)
       }
     }
 
@@ -246,22 +207,26 @@ class SubscriptionIsolationTest {
   fun `a handled failure in one listener does not affect its sibling`(): Unit =
     runBlocking {
       val probes = MutableStateFlow<List<Event>>(emptyList())
+      val ended = MutableStateFlow<List<String>>(emptyList())
       val anchor =
-        createAnchor(defect = {}) {
+        subscribedAnchor(defect = {}) {
           connect<LoadEvent.Load> { events ->
-            events.map<LoadEvent.Load, Unit> { throw LoadFailure("upstream failed") }
+            events
+              .map<LoadEvent.Load, Unit> { throw LoadFailure("upstream failed") }
+              .recordEnd(ended, "load")
           }
           connect<LoadEvent.Probe> { events -> events.onEach { event -> probes.update { it + event } } }
         }
 
-      anchor.withListeners(listeners = 2) { supervisor ->
+      anchor.whileSubscribed {
         anchor.emit { LoadEvent.Load(fail = true) }
-        supervisor.awaitLiveListeners(1)
+        ended.awaitSize(1)
 
         anchor.emit { LoadEvent.Probe }
         anchor.emit { LoadEvent.Probe }
 
         assertEquals(listOf<Event>(LoadEvent.Probe, LoadEvent.Probe), probes.awaitSize(2))
+        assertEquals(listOf("load"), ended.value)
       }
     }
 
@@ -269,115 +234,136 @@ class SubscriptionIsolationTest {
   fun `an unhandled defect inside an anchor action ends only its listener`(): Unit =
     runBlocking {
       val probes = MutableStateFlow<List<Event>>(emptyList())
+      val ended = MutableStateFlow<List<String>>(emptyList())
       val anchor =
-        createAnchor {
-          connect<LoadEvent.Load> { events -> events.anchor { throw LoadFailure("action failed") } }
+        subscribedAnchor {
+          connect<LoadEvent.Load> { events ->
+            events.anchor { throw LoadFailure("action failed") }.recordEnd(ended, "load")
+          }
           connect<LoadEvent.Probe> { events -> events.onEach { event -> probes.update { it + event } } }
         }
 
-      anchor.withListeners(listeners = 2) { supervisor ->
+      anchor.whileSubscribed {
         anchor.emit { LoadEvent.Load(fail = true) }
-        supervisor.awaitLiveListeners(1)
+        ended.awaitSize(1)
 
         anchor.emit { LoadEvent.Probe }
         assertEquals(listOf<Event>(LoadEvent.Probe), probes.awaitSize(1))
-        assertTrue(supervisor.isActive)
+        assertEquals(listOf("load"), ended.value)
       }
     }
 
-  // Pins current behavior that plans/030 is expected to change. Update this
-  // test there; nothing else in this file depends on it.
+  /**
+   * Pins current behavior that plans/030 is expected to change; update this
+   * test there, nothing else in this file depends on it.
+   *
+   * `RaisedException` is a `CancellationException`, which `safeExecute` treats
+   * as fatal, so with no `onDomainError` it bypasses `defect`.
+   */
   @Test
   fun `an unhandled domain error inside an anchor action ends its listener without reaching defect`(): Unit =
     runBlocking {
       val defects = MutableStateFlow<List<Throwable>>(emptyList())
+      val ended = MutableStateFlow<List<String>>(emptyList())
       val anchor =
-        createAnchor(defect = { e -> defects.update { it + e } }) {
-          connect<LoadEvent.Load> { events -> events.anchor { raise(TestError.NotFound) } }
+        subscribedAnchor(defect = { e -> defects.update { it + e } }) {
+          connect<LoadEvent.Load> { events ->
+            events.anchor { raise(TestError.NotFound) }.recordEnd(ended, "load")
+          }
         }
 
-      anchor.withListeners(listeners = 1) { supervisor ->
+      anchor.whileSubscribed {
         anchor.emit { LoadEvent.Load(fail = true) }
-        supervisor.awaitLiveListeners(0)
+        ended.awaitSize(1)
 
-        // RaisedException is a CancellationException, which safeExecute
-        // treats as fatal, so with no onDomainError it bypasses defect.
         assertEquals(emptyList(), defects.value)
       }
     }
 
-  // Pins current behavior that plans/030 is expected to change. Update this
-  // test there; nothing else in this file depends on it.
+  /**
+   * Pins current behavior that plans/030 is expected to change; update this
+   * test there, nothing else in this file depends on it.
+   *
+   * `TimeoutCancellationException` is a `CancellationException`: fatal to
+   * `safeExecute`, so it ends the listener and is never reported.
+   */
   @Test
   fun `a timeout inside an anchor action ends its listener without reaching defect`(): Unit =
     runBlocking {
       val defects = MutableStateFlow<List<Throwable>>(emptyList())
+      val ended = MutableStateFlow<List<String>>(emptyList())
       val anchor =
-        createAnchor(defect = { e -> defects.update { it + e } }) {
+        subscribedAnchor(defect = { e -> defects.update { it + e } }) {
           connect<LoadEvent.Load> { events ->
-            events.anchor { withTimeout(1) { awaitCancellation() } }
+            events.anchor { withTimeout(1) { awaitCancellation() } }.recordEnd(ended, "load")
           }
         }
 
-      anchor.withListeners(listeners = 1) { supervisor ->
+      anchor.whileSubscribed {
         anchor.emit { LoadEvent.Load(fail = true) }
-        supervisor.awaitLiveListeners(0)
+        ended.awaitSize(1)
 
-        // TimeoutCancellationException is a CancellationException: fatal to
-        // safeExecute, so it ends the listener and is never reported.
         assertEquals(emptyList(), defects.value)
       }
     }
 
-  // Pins current behavior that plans/030 is expected to change (the handler
-  // runs twice). Update this test there; nothing else depends on it.
+  /**
+   * Pins current behavior that plans/030 is expected to change (the handler
+   * runs twice); update this test there, nothing else depends on it.
+   *
+   * The chain-level catch hands the handler's own failure back to it.
+   */
   @Test
   fun `a defect handler that throws ends the listener`(): Unit =
     runBlocking {
       val defects = MutableStateFlow<List<String?>>(emptyList())
+      val ended = MutableStateFlow<List<String>>(emptyList())
       val anchor =
-        createAnchor(
+        subscribedAnchor(
           defect = { e ->
             defects.update { it + e.message }
             throw IllegalStateException("defect handler failed")
           },
         ) {
-          connect<LoadEvent.Load> { events -> events.anchor { throw LoadFailure("action failed") } }
+          connect<LoadEvent.Load> { events ->
+            events.anchor { throw LoadFailure("action failed") }.recordEnd(ended, "load")
+          }
         }
 
-      anchor.withListeners(listeners = 1) { supervisor ->
+      anchor.whileSubscribed {
         anchor.emit { LoadEvent.Load(fail = true) }
-        supervisor.awaitLiveListeners(0)
+        ended.awaitSize(1)
 
-        // The chain-level catch hands the handler's own failure back to it.
-        assertEquals(listOf<String?>("action failed", "defect handler failed"), defects.value)
+        assertEquals(listOf<String?>("action failed", "defect handler failed"), defects.awaitSize(2))
       }
     }
 
   @Test
   fun `cancelling the subscribing scope stops every listener without reaching defect`(): Unit =
     runBlocking {
+      val started = CompletableDeferred<Unit>()
       val defects = MutableStateFlow<List<Throwable>>(emptyList())
+      val ended = MutableStateFlow<List<String>>(emptyList())
       val anchor =
-        createAnchor(defect = { e -> defects.update { it + e } }) {
-          connect<LoadEvent.Load> { events -> events.anchor { awaitCancellation() } }
-          connect<LoadEvent.Probe> { events -> events.onEach {} }
+        subscribedAnchor(defect = { e -> defects.update { it + e } }) {
+          connect<LoadEvent.Load> { events ->
+            events
+              .anchor {
+                started.complete(Unit)
+                awaitCancellation()
+              }.recordEnd(ended, "load")
+          }
+          connect<LoadEvent.Probe> { events -> events.onEach {}.recordEnd(ended, "probe") }
         }
 
       coroutineScope {
-        val supervisor = CompletableDeferred<Job>()
-        val subscriber = launch { supervisor.complete(with(anchor) { subscribe() }) }
-        val job = supervisor.await()
-        withTimeout(2_000) {
-          while (anchor._emitter.subscriptionCount.value < 2) yield()
-        }
+        val subscriber = launch { anchor.subscribe() }
         anchor.emit { LoadEvent.Load(fail = false) }
-        yield()
+        withTimeout(2_000) { started.await() }
 
         subscriber.cancelAndJoin()
 
-        assertTrue(job.isCancelled)
-        assertEquals(0, anchor._emitter.subscriptionCount.value)
+        assertEquals(setOf("load", "probe"), ended.value.toSet())
         assertEquals(emptyList(), defects.value)
       }
     }
