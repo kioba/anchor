@@ -70,6 +70,10 @@ public final class dev/kioba/anchor/MutableStateAnchor$DefaultImpls {
 	public static fun withState (Ldev/kioba/anchor/MutableStateAnchor;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
 }
 
+public final class dev/kioba/anchor/PositiveControlKt {
+	public static final fun positiveControlMarker ()I
+}
+
 public abstract interface class dev/kioba/anchor/Raise {
 	public fun ensure (ZLkotlin/jvm/functions/Function0;)V
 	public fun getOrRaise (Ldev/kioba/anchor/Recover;)Ljava/lang/Object;
