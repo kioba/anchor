@@ -8,7 +8,6 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 class StandaloneRecoverTest {
-  // -- Result variant --
 
   @Test
   fun `recover returns Ok on success`() {
@@ -45,8 +44,6 @@ class StandaloneRecoverTest {
       recover<TestError, String> { throw IllegalStateException("boom") }
     }
   }
-
-  // -- Extensions --
 
   @Test
   fun `getOrNull returns value on Ok`() {
@@ -98,8 +95,6 @@ class StandaloneRecoverTest {
     assertEquals("error=NotFound", mapped)
   }
 
-  // -- Nesting --
-
   @Test
   fun `nested recover catches inner raise only`() {
     val outer: Recover<TestError, Recover<TestError, String>> =
@@ -123,8 +118,6 @@ class StandaloneRecoverTest {
     assertIs<Recover.Error<TestError>>(outer)
     assertEquals(TestError.NotFound, outer.error)
   }
-
-  // -- ensure --
 
   @Test
   fun `ensure passes when condition is true`() {
@@ -150,8 +143,6 @@ class StandaloneRecoverTest {
     assertEquals(TestError.NotFound, result.error)
   }
 
-  // -- Raise extension function --
-
   @Test
   fun `Raise extension function raise is caught by standalone recover`() {
     fun Raise<TestError>.validate(
@@ -167,8 +158,6 @@ class StandaloneRecoverTest {
     assertIs<TestError.Invalid>(result.error)
   }
 
-  // -- Unhandled raise propagates --
-
   @Test
   fun `unhandled raise propagates as RaisedException`() {
     val result =
@@ -179,8 +168,6 @@ class StandaloneRecoverTest {
     assertIs<Recover.Error<TestError>>(result)
     assertEquals(TestError.NotFound, result.error)
   }
-
-  // -- getOrRaise --
 
   @Test
   fun `getOrRaise unwraps Ok`() {
@@ -205,8 +192,6 @@ class StandaloneRecoverTest {
     assertIs<Recover.Error<TestError>>(result)
     assertEquals(TestError.NotFound, result.error)
   }
-
-  // -- Anchor-level recover --
 
   @Test
   fun `Anchor-level recover returns Ok on success`() =

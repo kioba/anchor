@@ -17,6 +17,9 @@ import dev.kioba.anchor.ViewState
  * anchor called inside a nested one run on the outer anchor. Throws [IllegalStateException] if
  * no enclosing [RememberAnchor] provides `S`. Inside a [PreviewAnchor] for `S` the callback is a no-op.
  *
+ * The unchecked cast of the scope to the receiver's Anchor type is safe because [RememberAnchor]
+ * registers each scope under its `S::class`, which is the key this function resolves by.
+ *
  * The returned callback is remembered against the resolved Anchor and [block], so it is
  * referentially stable across recompositions.
  *
@@ -53,7 +56,6 @@ public inline fun <R : Effect, reified S : ViewState, Err : Any> anchor(
   return remember(scope, block) {
     {
       scope.execute {
-        // Safe cast: the scope was registered under S::class by RememberAnchor.
         @Suppress("UNCHECKED_CAST")
         (this as Anchor<R, S, Err>).block()
       }
@@ -70,6 +72,9 @@ public inline fun <R : Effect, reified S : ViewState, Err : Any> anchor(
  * Resolves the nearest enclosing [RememberAnchor] whose ViewState is `S`; actions of an outer
  * anchor called inside a nested one run on the outer anchor. Throws [IllegalStateException] if
  * no enclosing [RememberAnchor] provides `S`. Inside a [PreviewAnchor] for `S` the callback is a no-op.
+ *
+ * The unchecked cast of the scope to the receiver's Anchor type is safe because [RememberAnchor]
+ * registers each scope under its `S::class`, which is the key this function resolves by.
  * The returned callback is referentially stable across recompositions.
  *
  * @param R The [Effect] type, inferred from the receiver of [block]
@@ -109,7 +114,6 @@ public inline fun <R : Effect, reified S : ViewState, Err : Any, I> anchor(
   return remember(scope, block) {
     { i ->
       scope.execute {
-        // Safe cast: the scope was registered under S::class by RememberAnchor.
         @Suppress("UNCHECKED_CAST")
         (this as Anchor<R, S, Err>).block(i)
       }
@@ -125,6 +129,9 @@ public inline fun <R : Effect, reified S : ViewState, Err : Any, I> anchor(
  * Resolves the nearest enclosing [RememberAnchor] whose ViewState is `S`; actions of an outer
  * anchor called inside a nested one run on the outer anchor. Throws [IllegalStateException] if
  * no enclosing [RememberAnchor] provides `S`. Inside a [PreviewAnchor] for `S` the callback is a no-op.
+ *
+ * The unchecked cast of the scope to the receiver's Anchor type is safe because [RememberAnchor]
+ * registers each scope under its `S::class`, which is the key this function resolves by.
  * The returned callback is referentially stable across recompositions.
  *
  * @param R The [Effect] type, inferred from the receiver of [block]
@@ -163,7 +170,6 @@ public inline fun <R : Effect, reified S : ViewState, Err : Any, I, O> anchor(
   return remember(scope, block) {
     { i, o ->
       scope.execute {
-        // Safe cast: the scope was registered under S::class by RememberAnchor.
         @Suppress("UNCHECKED_CAST")
         (this as Anchor<R, S, Err>).block(i, o)
       }
@@ -179,6 +185,9 @@ public inline fun <R : Effect, reified S : ViewState, Err : Any, I, O> anchor(
  * Resolves the nearest enclosing [RememberAnchor] whose ViewState is `S`; actions of an outer
  * anchor called inside a nested one run on the outer anchor. Throws [IllegalStateException] if
  * no enclosing [RememberAnchor] provides `S`. Inside a [PreviewAnchor] for `S` the callback is a no-op.
+ *
+ * The unchecked cast of the scope to the receiver's Anchor type is safe because [RememberAnchor]
+ * registers each scope under its `S::class`, which is the key this function resolves by.
  * The returned callback is referentially stable across recompositions.
  *
  * @param R The [Effect] type, inferred from the receiver of [block]
@@ -202,7 +211,6 @@ public inline fun <R : Effect, reified S : ViewState, Err : Any, I, O, T> anchor
   return remember(scope, block) {
     { i, o, t ->
       scope.execute {
-        // Safe cast: the scope was registered under S::class by RememberAnchor.
         @Suppress("UNCHECKED_CAST")
         (this as Anchor<R, S, Err>).block(i, o, t)
       }

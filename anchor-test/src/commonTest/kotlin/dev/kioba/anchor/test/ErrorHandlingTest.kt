@@ -32,8 +32,6 @@ private fun RememberAnchorScope.testAnchor(): TestAnchor =
     effectScope = { TestEffect() },
   )
 
-// -- Helpers: recover + getOrElse --
-
 private suspend fun TestAnchor.raiseWithRecover() {
   recover { raise(TestErr.NotFound) }
     .getOrElse { reduce { copy(value = 42) } }
@@ -48,20 +46,14 @@ private suspend fun TestAnchor.orDieInsideRecover() {
     .getOrElse { reduce { copy(value = 42) } }
 }
 
-// -- Helpers: raise propagation --
-
 private suspend fun TestAnchor.raiseDirectly() {
   raise(TestErr.NotFound)
 }
-
-// -- Helpers: recover ok path --
 
 private suspend fun TestAnchor.recoverOkPath() {
   val result = recover { 42 }.getOrElse { -1 }
   reduce { copy(value = result) }
 }
-
-// -- Helpers: getOrNull --
 
 private suspend fun TestAnchor.recoverGetOrNullOk() {
   val result = recover { 42 }.getOrNull()
@@ -73,8 +65,6 @@ private suspend fun TestAnchor.recoverGetOrNullError() {
   reduce { copy(value = result ?: -1) }
 }
 
-// -- Helpers: getErrorOrNull --
-
 private suspend fun TestAnchor.recoverGetErrorOrNullOk() {
   val err = recover { 42 }.getErrorOrNull()
   reduce { copy(value = if (err == null) 1 else 0) }
@@ -84,8 +74,6 @@ private suspend fun TestAnchor.recoverGetErrorOrNullError() {
   val err = recover { raise(TestErr.NotFound) }.getErrorOrNull()
   reduce { copy(value = if (err != null) 1 else 0) }
 }
-
-// -- Helpers: fold --
 
 private suspend fun TestAnchor.recoverFoldOk() {
   val result = recover { 42 }.fold(onError = { -1 }, onOk = { it * 2 })
@@ -97,8 +85,6 @@ private suspend fun TestAnchor.recoverFoldError() {
   reduce { copy(value = result) }
 }
 
-// -- Helpers: ensure --
-
 private suspend fun TestAnchor.ensureTrue() {
   ensure(true) { TestErr.NotFound }
   reduce { copy(value = 1) }
@@ -108,8 +94,6 @@ private suspend fun TestAnchor.ensureFalseWithRecover() {
   recover { ensure(false) { TestErr.NotFound } }
     .getOrElse { reduce { copy(value = -1) } }
 }
-
-// -- Helpers: orDie on Recover --
 
 private suspend fun TestAnchor.orDieOnRecoverOk() {
   val r = recover { 42 }
@@ -122,8 +106,6 @@ private suspend fun TestAnchor.orDieOnRecoverError() {
   orDie(r)
 }
 
-// -- Helpers: multiple recovers --
-
 private suspend fun TestAnchor.multipleRecovers() {
   recover { raise(TestErr.NotFound) }
     .getOrElse { reduce { copy(value = 1) } }
@@ -131,18 +113,12 @@ private suspend fun TestAnchor.multipleRecovers() {
     .getOrElse { reduce { copy(value = 2) } }
 }
 
-// -- Helpers: different error variant --
-
 private suspend fun TestAnchor.raiseInvalidInput() {
   recover { raise(TestErr.InvalidInput("bad input")) }
     .getOrRaise()
 }
 
-// -- Tests --
-
 class ErrorHandlingTest {
-
-  // ===== Existing tests =====
 
   /**
    * Verifies that `raise()` inside an Anchor-level `recover` block is caught
@@ -200,8 +176,6 @@ class ErrorHandlingTest {
       }
     }
 
-  // ===== New: raise propagation =====
-
   /**
    * Verifies that `raise()` without a recover block propagates to the
    * `onDomainError` handler registered via given. The raise is recorded
@@ -224,8 +198,6 @@ class ErrorHandlingTest {
       }
     }
 
-  // ===== New: recover Ok path =====
-
   /**
    * Verifies that `recover { value }` when no raise occurs returns
    * `Recover.Ok(value)`. The `getOrElse` fallback is NOT called, and
@@ -242,8 +214,6 @@ class ErrorHandlingTest {
         assertState { copy(value = 42) }
       }
     }
-
-  // ===== New: getOrNull =====
 
   /**
    * Verifies that `getOrNull()` on a successful `Recover.Ok` returns the
@@ -278,8 +248,6 @@ class ErrorHandlingTest {
       }
     }
 
-  // ===== New: getErrorOrNull =====
-
   /**
    * Verifies that `getErrorOrNull()` on a successful `Recover.Ok` returns
    * null. The null check produces value = 1 (error was null).
@@ -312,8 +280,6 @@ class ErrorHandlingTest {
         assertState { copy(value = 1) }
       }
     }
-
-  // ===== New: fold =====
 
   /**
    * Verifies that `fold` on a successful `Recover.Ok` invokes the `onOk`
@@ -348,8 +314,6 @@ class ErrorHandlingTest {
       }
     }
 
-  // ===== New: ensure =====
-
   /**
    * Verifies that `ensure(true) { error }` does NOT raise — execution
    * continues to the subsequent reduce. No raise is recorded.
@@ -383,8 +347,6 @@ class ErrorHandlingTest {
         assertState { copy(value = -1) }
       }
     }
-
-  // ===== New: orDie on Recover =====
 
   /**
    * Verifies that `orDie(recover { value })` on a successful Recover
@@ -421,8 +383,6 @@ class ErrorHandlingTest {
       }
     }
 
-  // ===== New: multiple recovers =====
-
   /**
    * Verifies that multiple sequential recover-getOrElse blocks each
    * record their raises independently. Both fallback reduces are
@@ -442,8 +402,6 @@ class ErrorHandlingTest {
         assertState { copy(value = 2) }
       }
     }
-
-  // ===== New: error variants =====
 
   /**
    * Verifies that different sealed interface variants of the error type

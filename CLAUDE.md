@@ -85,8 +85,24 @@ See https://gitmoji.dev for the full list.
 # Update lint baseline
 ./gradlew updateLintBaseline
 
+# Public API (ABI) dumps: committed under <module>/api/, checked by `check`
+./gradlew checkKotlinAbi            # fails on any public/binary API change
+./gradlew updateKotlinAbi           # after an intended API change; commit the dump diff
+
 # Run all checks (tests + lint)
 ./gradlew check
+
+# Dependencies consumers receive: locked in <module>/dependency-surface.lockfile, checked by `check`
+./gradlew checkDependencySurface --write-locks   # accept a change; commit the lockfiles and note it in the release notes (CHANGELOG.md once plan 027 adds it)
+```
+
+### Benchmarks
+
+```bash
+./gradlew :anchor:desktopBenchmarkSmokeBenchmark   # every benchmark once, quickly (~20 s)
+./gradlew :anchor:desktopBenchmarkBenchmark        # full local run
+# Sources: anchor/src/desktopBenchmark (internal access via associateWith). CI compares base vs head (plan 033).
+# `check` compiles the benchmark sources (compileBenchmarkKotlinDesktop) so they cannot rot; the JMH jar is built only by the metrics workflow.
 ```
 
 ### Benchmarks
@@ -446,6 +462,10 @@ suspend fun SearchAnchor.search(query: String) {
 Each new `search()` call cancels the previous job with key `"search"`.
 
 ## Important Notes
+
+### Comments
+
+- Kotlin code is documented with KDoc only; `//` comments fail CI (`scripts/check-line-comments.sh`). Information-bearing comments belong in KDoc on the declaration.
 
 ### Type Safety
 

@@ -1,0 +1,281 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <anchorS:anchor-test>
+open annotation class dev.kioba.anchor.test/AnchorTestDsl : kotlin/Annotation { // dev.kioba.anchor.test/AnchorTestDsl|null[0]
+    constructor <init>() // dev.kioba.anchor.test/AnchorTestDsl.<init>|<init>(){}[0]
+}
+
+abstract interface <#A: dev.kioba.anchor/Effect, #B: dev.kioba.anchor/ViewState, #C: kotlin/Any> dev.kioba.anchor.test.scopes/GivenScope { // dev.kioba.anchor.test.scopes/GivenScope|null[0]
+    abstract fun defect(kotlin.coroutines/SuspendFunction2<dev.kioba.anchor/BaseAnchorScope<#A, #B>, kotlin/Throwable, kotlin/Unit>) // dev.kioba.anchor.test.scopes/GivenScope.defect|defect(kotlin.coroutines.SuspendFunction2<dev.kioba.anchor.BaseAnchorScope<1:0,1:1>,kotlin.Throwable,kotlin.Unit>){}[0]
+    abstract fun initialState(kotlin/Function0<#B>) // dev.kioba.anchor.test.scopes/GivenScope.initialState|initialState(kotlin.Function0<1:1>){}[0]
+    abstract fun onDomainError(kotlin.coroutines/SuspendFunction2<dev.kioba.anchor/BaseAnchorScope<#A, #B>, #C, kotlin/Unit>) // dev.kioba.anchor.test.scopes/GivenScope.onDomainError|onDomainError(kotlin.coroutines.SuspendFunction2<dev.kioba.anchor.BaseAnchorScope<1:0,1:1>,1:2,kotlin.Unit>){}[0]
+    abstract suspend fun effect(kotlin.coroutines/SuspendFunction1<#A, kotlin/Unit>) // dev.kioba.anchor.test.scopes/GivenScope.effect|effect(kotlin.coroutines.SuspendFunction1<1:0,kotlin.Unit>){}[0]
+    abstract suspend fun effectScope(kotlin/Function0<#A>) // dev.kioba.anchor.test.scopes/GivenScope.effectScope|effectScope(kotlin.Function0<1:0>){}[0]
+}
+
+abstract interface <#A: dev.kioba.anchor/Effect, #B: dev.kioba.anchor/ViewState, #C: kotlin/Any> dev.kioba.anchor.test.scopes/StepGivenScope { // dev.kioba.anchor.test.scopes/StepGivenScope|null[0]
+    abstract fun defect(kotlin.coroutines/SuspendFunction2<dev.kioba.anchor/BaseAnchorScope<#A, #B>, kotlin/Throwable, kotlin/Unit>) // dev.kioba.anchor.test.scopes/StepGivenScope.defect|defect(kotlin.coroutines.SuspendFunction2<dev.kioba.anchor.BaseAnchorScope<1:0,1:1>,kotlin.Throwable,kotlin.Unit>){}[0]
+    abstract fun onDomainError(kotlin.coroutines/SuspendFunction2<dev.kioba.anchor/BaseAnchorScope<#A, #B>, #C, kotlin/Unit>) // dev.kioba.anchor.test.scopes/StepGivenScope.onDomainError|onDomainError(kotlin.coroutines.SuspendFunction2<dev.kioba.anchor.BaseAnchorScope<1:0,1:1>,1:2,kotlin.Unit>){}[0]
+    abstract suspend fun effect(kotlin.coroutines/SuspendFunction1<#A, kotlin/Unit>) // dev.kioba.anchor.test.scopes/StepGivenScope.effect|effect(kotlin.coroutines.SuspendFunction1<1:0,kotlin.Unit>){}[0]
+}
+
+abstract interface <#A: dev.kioba.anchor/Effect, #B: dev.kioba.anchor/ViewState, #C: kotlin/Any> dev.kioba.anchor.test.scopes/VerifyScope { // dev.kioba.anchor.test.scopes/VerifyScope|null[0]
+    abstract fun assertDefect(kotlin/Function0<kotlin/Throwable>) // dev.kioba.anchor.test.scopes/VerifyScope.assertDefect|assertDefect(kotlin.Function0<kotlin.Throwable>){}[0]
+    abstract fun assertDomainError(kotlin/Function0<#C>) // dev.kioba.anchor.test.scopes/VerifyScope.assertDomainError|assertDomainError(kotlin.Function0<1:2>){}[0]
+    abstract fun assertEffect(kotlin/Function1<#A, kotlin/Unit>) // dev.kioba.anchor.test.scopes/VerifyScope.assertEffect|assertEffect(kotlin.Function1<1:0,kotlin.Unit>){}[0]
+    abstract fun assertEvent(kotlin/Function0<dev.kioba.anchor/Event>) // dev.kioba.anchor.test.scopes/VerifyScope.assertEvent|assertEvent(kotlin.Function0<dev.kioba.anchor.Event>){}[0]
+    abstract fun assertOrDie(kotlin/Function0<#C>) // dev.kioba.anchor.test.scopes/VerifyScope.assertOrDie|assertOrDie(kotlin.Function0<1:2>){}[0]
+    abstract fun assertRaise(kotlin/Function0<#C>) // dev.kioba.anchor.test.scopes/VerifyScope.assertRaise|assertRaise(kotlin.Function0<1:2>){}[0]
+    abstract fun assertSignal(kotlin/Function0<dev.kioba.anchor/Signal>) // dev.kioba.anchor.test.scopes/VerifyScope.assertSignal|assertSignal(kotlin.Function0<dev.kioba.anchor.Signal>){}[0]
+    abstract fun assertState(kotlin/Function1<#B, #B>) // dev.kioba.anchor.test.scopes/VerifyScope.assertState|assertState(kotlin.Function1<1:1,1:1>){}[0]
+}
+
+sealed interface dev.kioba.anchor.test.scopes/VerifyAction // dev.kioba.anchor.test.scopes/VerifyAction|null[0]
+
+final class <#A: dev.kioba.anchor/Effect, #B: dev.kioba.anchor/ViewState, #C: kotlin/Any> dev.kioba.anchor.test.scopes/AnchorSequenceTestScope { // dev.kioba.anchor.test.scopes/AnchorSequenceTestScope|null[0]
+    constructor <init>(kotlin/Function1<dev.kioba.anchor/RememberAnchorScope, dev.kioba.anchor/Anchor<#A, #B, #C>>) // dev.kioba.anchor.test.scopes/AnchorSequenceTestScope.<init>|<init>(kotlin.Function1<dev.kioba.anchor.RememberAnchorScope,dev.kioba.anchor.Anchor<1:0,1:1,1:2>>){}[0]
+
+    final val anchorFactory // dev.kioba.anchor.test.scopes/AnchorSequenceTestScope.anchorFactory|{}anchorFactory[0]
+        final fun <get-anchorFactory>(): kotlin/Function1<dev.kioba.anchor/RememberAnchorScope, dev.kioba.anchor/Anchor<#A, #B, #C>> // dev.kioba.anchor.test.scopes/AnchorSequenceTestScope.anchorFactory.<get-anchorFactory>|<get-anchorFactory>(){}[0]
+    final val outerGiven // dev.kioba.anchor.test.scopes/AnchorSequenceTestScope.outerGiven|{}outerGiven[0]
+        final fun <get-outerGiven>(): dev.kioba.anchor.test.scopes/GivenScopeImpl<#A, #B, #C> // dev.kioba.anchor.test.scopes/AnchorSequenceTestScope.outerGiven.<get-outerGiven>|<get-outerGiven>(){}[0]
+    final val steps // dev.kioba.anchor.test.scopes/AnchorSequenceTestScope.steps|{}steps[0]
+        final fun <get-steps>(): kotlin.collections/MutableList<dev.kioba.anchor.test.scopes/SequenceStep<#A, #B, #C>> // dev.kioba.anchor.test.scopes/AnchorSequenceTestScope.steps.<get-steps>|<get-steps>(){}[0]
+
+    final inline fun given(kotlin/String, kotlin/Function1<dev.kioba.anchor.test.scopes/GivenScope<#A, #B, #C>, kotlin/Unit>) // dev.kioba.anchor.test.scopes/AnchorSequenceTestScope.given|given(kotlin.String;kotlin.Function1<dev.kioba.anchor.test.scopes.GivenScope<1:0,1:1,1:2>,kotlin.Unit>){}[0]
+    final inline fun step(kotlin/String = ..., kotlin/Function1<dev.kioba.anchor.test.scopes/AnchorStepScope<#A, #B, #C>, kotlin/Unit>) // dev.kioba.anchor.test.scopes/AnchorSequenceTestScope.step|step(kotlin.String;kotlin.Function1<dev.kioba.anchor.test.scopes.AnchorStepScope<1:0,1:1,1:2>,kotlin.Unit>){}[0]
+}
+
+final class <#A: dev.kioba.anchor/Effect, #B: dev.kioba.anchor/ViewState, #C: kotlin/Any> dev.kioba.anchor.test.scopes/AnchorStepScope { // dev.kioba.anchor.test.scopes/AnchorStepScope|null[0]
+    constructor <init>() // dev.kioba.anchor.test.scopes/AnchorStepScope.<init>|<init>(){}[0]
+
+    final val stepGiven // dev.kioba.anchor.test.scopes/AnchorStepScope.stepGiven|{}stepGiven[0]
+        final fun <get-stepGiven>(): dev.kioba.anchor.test.scopes/GivenScopeImpl<#A, #B, #C> // dev.kioba.anchor.test.scopes/AnchorStepScope.stepGiven.<get-stepGiven>|<get-stepGiven>(){}[0]
+
+    final var builtStep // dev.kioba.anchor.test.scopes/AnchorStepScope.builtStep|{}builtStep[0]
+        final fun <get-builtStep>(): dev.kioba.anchor.test.scopes/SequenceStep<#A, #B, #C>? // dev.kioba.anchor.test.scopes/AnchorStepScope.builtStep.<get-builtStep>|<get-builtStep>(){}[0]
+        final fun <set-builtStep>(dev.kioba.anchor.test.scopes/SequenceStep<#A, #B, #C>?) // dev.kioba.anchor.test.scopes/AnchorStepScope.builtStep.<set-builtStep>|<set-builtStep>(dev.kioba.anchor.test.scopes.SequenceStep<1:0,1:1,1:2>?){}[0]
+    final var pendingAction // dev.kioba.anchor.test.scopes/AnchorStepScope.pendingAction|{}pendingAction[0]
+        final fun <get-pendingAction>(): kotlin.coroutines/SuspendFunction1<dev.kioba.anchor/Anchor<#A, #B, #C>, kotlin/Unit>? // dev.kioba.anchor.test.scopes/AnchorStepScope.pendingAction.<get-pendingAction>|<get-pendingAction>(){}[0]
+        final fun <set-pendingAction>(kotlin.coroutines/SuspendFunction1<dev.kioba.anchor/Anchor<#A, #B, #C>, kotlin/Unit>?) // dev.kioba.anchor.test.scopes/AnchorStepScope.pendingAction.<set-pendingAction>|<set-pendingAction>(kotlin.coroutines.SuspendFunction1<dev.kioba.anchor.Anchor<1:0,1:1,1:2>,kotlin.Unit>?){}[0]
+
+    final fun on(kotlin/String, kotlin.coroutines/SuspendFunction1<dev.kioba.anchor/Anchor<#A, #B, #C>, kotlin/Unit>) // dev.kioba.anchor.test.scopes/AnchorStepScope.on|on(kotlin.String;kotlin.coroutines.SuspendFunction1<dev.kioba.anchor.Anchor<1:0,1:1,1:2>,kotlin.Unit>){}[0]
+    final inline fun given(kotlin/String, kotlin/Function1<dev.kioba.anchor.test.scopes/StepGivenScope<#A, #B, #C>, kotlin/Unit>) // dev.kioba.anchor.test.scopes/AnchorStepScope.given|given(kotlin.String;kotlin.Function1<dev.kioba.anchor.test.scopes.StepGivenScope<1:0,1:1,1:2>,kotlin.Unit>){}[0]
+    final inline fun verify(kotlin/String, kotlin/Function1<dev.kioba.anchor.test.scopes/VerifyScope<#A, #B, #C>, kotlin/Unit>) // dev.kioba.anchor.test.scopes/AnchorStepScope.verify|verify(kotlin.String;kotlin.Function1<dev.kioba.anchor.test.scopes.VerifyScope<1:0,1:1,1:2>,kotlin.Unit>){}[0]
+}
+
+final class <#A: dev.kioba.anchor/Effect, #B: dev.kioba.anchor/ViewState, #C: kotlin/Any> dev.kioba.anchor.test.scopes/AnchorTestRuntime : dev.kioba.anchor/Anchor<#A, #B, #C> { // dev.kioba.anchor.test.scopes/AnchorTestRuntime|null[0]
+    constructor <init>(#A, #B, kotlin.coroutines/SuspendFunction2<dev.kioba.anchor/BaseAnchorScope<#A, #B>, #C, kotlin/Unit>? = ..., kotlin.coroutines/SuspendFunction2<dev.kioba.anchor/BaseAnchorScope<#A, #B>, kotlin/Throwable, kotlin/Unit>? = ...) // dev.kioba.anchor.test.scopes/AnchorTestRuntime.<init>|<init>(1:0;1:1;kotlin.coroutines.SuspendFunction2<dev.kioba.anchor.BaseAnchorScope<1:0,1:1>,1:2,kotlin.Unit>?;kotlin.coroutines.SuspendFunction2<dev.kioba.anchor.BaseAnchorScope<1:0,1:1>,kotlin.Throwable,kotlin.Unit>?){}[0]
+
+    final val defect // dev.kioba.anchor.test.scopes/AnchorTestRuntime.defect|{}defect[0]
+        final fun <get-defect>(): kotlin.coroutines/SuspendFunction2<dev.kioba.anchor/BaseAnchorScope<#A, #B>, kotlin/Throwable, kotlin/Unit>? // dev.kioba.anchor.test.scopes/AnchorTestRuntime.defect.<get-defect>|<get-defect>(){}[0]
+    final val effectCallPositions // dev.kioba.anchor.test.scopes/AnchorTestRuntime.effectCallPositions|{}effectCallPositions[0]
+        final fun <get-effectCallPositions>(): kotlin.collections/MutableList<kotlin/Int> // dev.kioba.anchor.test.scopes/AnchorTestRuntime.effectCallPositions.<get-effectCallPositions>|<get-effectCallPositions>(){}[0]
+    final val effectScope // dev.kioba.anchor.test.scopes/AnchorTestRuntime.effectScope|{}effectScope[0]
+        final fun <get-effectScope>(): #A // dev.kioba.anchor.test.scopes/AnchorTestRuntime.effectScope.<get-effectScope>|<get-effectScope>(){}[0]
+    final val initState // dev.kioba.anchor.test.scopes/AnchorTestRuntime.initState|{}initState[0]
+        final fun <get-initState>(): #B // dev.kioba.anchor.test.scopes/AnchorTestRuntime.initState.<get-initState>|<get-initState>(){}[0]
+    final val onDomainError // dev.kioba.anchor.test.scopes/AnchorTestRuntime.onDomainError|{}onDomainError[0]
+        final fun <get-onDomainError>(): kotlin.coroutines/SuspendFunction2<dev.kioba.anchor/BaseAnchorScope<#A, #B>, #C, kotlin/Unit>? // dev.kioba.anchor.test.scopes/AnchorTestRuntime.onDomainError.<get-onDomainError>|<get-onDomainError>(){}[0]
+    final val state // dev.kioba.anchor.test.scopes/AnchorTestRuntime.state|{}state[0]
+        final fun <get-state>(): #B // dev.kioba.anchor.test.scopes/AnchorTestRuntime.state.<get-state>|<get-state>(){}[0]
+    final val verifyActions // dev.kioba.anchor.test.scopes/AnchorTestRuntime.verifyActions|{}verifyActions[0]
+        final fun <get-verifyActions>(): kotlin.collections/MutableList<dev.kioba.anchor.test.scopes/VerifyAction> // dev.kioba.anchor.test.scopes/AnchorTestRuntime.verifyActions.<get-verifyActions>|<get-verifyActions>(){}[0]
+
+    final var capturedDefect // dev.kioba.anchor.test.scopes/AnchorTestRuntime.capturedDefect|{}capturedDefect[0]
+        final fun <get-capturedDefect>(): kotlin/Throwable? // dev.kioba.anchor.test.scopes/AnchorTestRuntime.capturedDefect.<get-capturedDefect>|<get-capturedDefect>(){}[0]
+        final fun <set-capturedDefect>(kotlin/Throwable?) // dev.kioba.anchor.test.scopes/AnchorTestRuntime.capturedDefect.<set-capturedDefect>|<set-capturedDefect>(kotlin.Throwable?){}[0]
+    final var capturedDomainError // dev.kioba.anchor.test.scopes/AnchorTestRuntime.capturedDomainError|{}capturedDomainError[0]
+        final fun <get-capturedDomainError>(): #C? // dev.kioba.anchor.test.scopes/AnchorTestRuntime.capturedDomainError.<get-capturedDomainError>|<get-capturedDomainError>(){}[0]
+        final fun <set-capturedDomainError>(#C?) // dev.kioba.anchor.test.scopes/AnchorTestRuntime.capturedDomainError.<set-capturedDomainError>|<set-capturedDomainError>(1:2?){}[0]
+
+    final fun orDie(#C): kotlin/Nothing // dev.kioba.anchor.test.scopes/AnchorTestRuntime.orDie|orDie(1:2){}[0]
+    final fun raise(#C): kotlin/Nothing // dev.kioba.anchor.test.scopes/AnchorTestRuntime.raise|raise(1:2){}[0]
+    final fun reduce(kotlin/Function1<#B, #B>) // dev.kioba.anchor.test.scopes/AnchorTestRuntime.reduce|reduce(kotlin.Function1<1:1,1:1>){}[0]
+    final suspend fun <#A1: kotlin/Any?> effect(kotlin.coroutines/CoroutineContext, kotlin.coroutines/SuspendFunction1<#A, #A1>): #A1 // dev.kioba.anchor.test.scopes/AnchorTestRuntime.effect|effect(kotlin.coroutines.CoroutineContext;kotlin.coroutines.SuspendFunction1<1:0,0:0>){0§<kotlin.Any?>}[0]
+    final suspend fun cancellable(kotlin/Any, kotlin.coroutines/SuspendFunction1<dev.kioba.anchor/Anchor<#A, #B, #C>, kotlin/Unit>) // dev.kioba.anchor.test.scopes/AnchorTestRuntime.cancellable|cancellable(kotlin.Any;kotlin.coroutines.SuspendFunction1<dev.kioba.anchor.Anchor<1:0,1:1,1:2>,kotlin.Unit>){}[0]
+    final suspend fun emit(kotlin/Function1<dev.kioba.anchor/SubscriptionScope, dev.kioba.anchor/Event>) // dev.kioba.anchor.test.scopes/AnchorTestRuntime.emit|emit(kotlin.Function1<dev.kioba.anchor.SubscriptionScope,dev.kioba.anchor.Event>){}[0]
+    final suspend fun post(kotlin/Function1<dev.kioba.anchor/SignalScope, dev.kioba.anchor/Signal>) // dev.kioba.anchor.test.scopes/AnchorTestRuntime.post|post(kotlin.Function1<dev.kioba.anchor.SignalScope,dev.kioba.anchor.Signal>){}[0]
+}
+
+final class <#A: dev.kioba.anchor/Effect, #B: dev.kioba.anchor/ViewState, #C: kotlin/Any> dev.kioba.anchor.test.scopes/AnchorTestScope { // dev.kioba.anchor.test.scopes/AnchorTestScope|null[0]
+    constructor <init>(kotlin/Function1<dev.kioba.anchor/RememberAnchorScope, dev.kioba.anchor/Anchor<#A, #B, #C>>) // dev.kioba.anchor.test.scopes/AnchorTestScope.<init>|<init>(kotlin.Function1<dev.kioba.anchor.RememberAnchorScope,dev.kioba.anchor.Anchor<1:0,1:1,1:2>>){}[0]
+
+    final val anchorFactory // dev.kioba.anchor.test.scopes/AnchorTestScope.anchorFactory|{}anchorFactory[0]
+        final fun <get-anchorFactory>(): kotlin/Function1<dev.kioba.anchor/RememberAnchorScope, dev.kioba.anchor/Anchor<#A, #B, #C>> // dev.kioba.anchor.test.scopes/AnchorTestScope.anchorFactory.<get-anchorFactory>|<get-anchorFactory>(){}[0]
+    final val givenScope // dev.kioba.anchor.test.scopes/AnchorTestScope.givenScope|{}givenScope[0]
+        final fun <get-givenScope>(): dev.kioba.anchor.test.scopes/GivenScopeImpl<#A, #B, #C> // dev.kioba.anchor.test.scopes/AnchorTestScope.givenScope.<get-givenScope>|<get-givenScope>(){}[0]
+
+    final var pendingAction // dev.kioba.anchor.test.scopes/AnchorTestScope.pendingAction|{}pendingAction[0]
+        final fun <get-pendingAction>(): kotlin.coroutines/SuspendFunction1<dev.kioba.anchor/Anchor<#A, #B, #C>, kotlin/Unit>? // dev.kioba.anchor.test.scopes/AnchorTestScope.pendingAction.<get-pendingAction>|<get-pendingAction>(){}[0]
+        final fun <set-pendingAction>(kotlin.coroutines/SuspendFunction1<dev.kioba.anchor/Anchor<#A, #B, #C>, kotlin/Unit>?) // dev.kioba.anchor.test.scopes/AnchorTestScope.pendingAction.<set-pendingAction>|<set-pendingAction>(kotlin.coroutines.SuspendFunction1<dev.kioba.anchor.Anchor<1:0,1:1,1:2>,kotlin.Unit>?){}[0]
+    final var pendingVerify // dev.kioba.anchor.test.scopes/AnchorTestScope.pendingVerify|{}pendingVerify[0]
+        final fun <get-pendingVerify>(): dev.kioba.anchor.test.scopes/VerifyScopeImpl<#A, #B, #C>? // dev.kioba.anchor.test.scopes/AnchorTestScope.pendingVerify.<get-pendingVerify>|<get-pendingVerify>(){}[0]
+        final fun <set-pendingVerify>(dev.kioba.anchor.test.scopes/VerifyScopeImpl<#A, #B, #C>?) // dev.kioba.anchor.test.scopes/AnchorTestScope.pendingVerify.<set-pendingVerify>|<set-pendingVerify>(dev.kioba.anchor.test.scopes.VerifyScopeImpl<1:0,1:1,1:2>?){}[0]
+
+    final fun on(kotlin/String, kotlin.coroutines/SuspendFunction1<dev.kioba.anchor/Anchor<#A, #B, #C>, kotlin/Unit>) // dev.kioba.anchor.test.scopes/AnchorTestScope.on|on(kotlin.String;kotlin.coroutines.SuspendFunction1<dev.kioba.anchor.Anchor<1:0,1:1,1:2>,kotlin.Unit>){}[0]
+    final inline fun given(kotlin/String, kotlin/Function1<dev.kioba.anchor.test.scopes/GivenScope<#A, #B, #C>, kotlin/Unit>) // dev.kioba.anchor.test.scopes/AnchorTestScope.given|given(kotlin.String;kotlin.Function1<dev.kioba.anchor.test.scopes.GivenScope<1:0,1:1,1:2>,kotlin.Unit>){}[0]
+    final inline fun verify(kotlin/String, kotlin/Function1<dev.kioba.anchor.test.scopes/VerifyScope<#A, #B, #C>, kotlin/Unit>) // dev.kioba.anchor.test.scopes/AnchorTestScope.verify|verify(kotlin.String;kotlin.Function1<dev.kioba.anchor.test.scopes.VerifyScope<1:0,1:1,1:2>,kotlin.Unit>){}[0]
+}
+
+final class <#A: dev.kioba.anchor/Effect, #B: dev.kioba.anchor/ViewState, #C: kotlin/Any> dev.kioba.anchor.test.scopes/GivenScopeImpl : dev.kioba.anchor.test.scopes/GivenScope<#A, #B, #C>, dev.kioba.anchor.test.scopes/StepGivenScope<#A, #B, #C> { // dev.kioba.anchor.test.scopes/GivenScopeImpl|null[0]
+    constructor <init>() // dev.kioba.anchor.test.scopes/GivenScopeImpl.<init>|<init>(){}[0]
+
+    final val effects // dev.kioba.anchor.test.scopes/GivenScopeImpl.effects|{}effects[0]
+        final fun <get-effects>(): kotlin.collections/MutableList<kotlin.coroutines/SuspendFunction1<#A, kotlin/Unit>> // dev.kioba.anchor.test.scopes/GivenScopeImpl.effects.<get-effects>|<get-effects>(){}[0]
+
+    final var defect // dev.kioba.anchor.test.scopes/GivenScopeImpl.defect|{}defect[0]
+        final fun <get-defect>(): kotlin.coroutines/SuspendFunction2<dev.kioba.anchor/BaseAnchorScope<#A, #B>, kotlin/Throwable, kotlin/Unit>? // dev.kioba.anchor.test.scopes/GivenScopeImpl.defect.<get-defect>|<get-defect>(){}[0]
+        final fun <set-defect>(kotlin.coroutines/SuspendFunction2<dev.kioba.anchor/BaseAnchorScope<#A, #B>, kotlin/Throwable, kotlin/Unit>?) // dev.kioba.anchor.test.scopes/GivenScopeImpl.defect.<set-defect>|<set-defect>(kotlin.coroutines.SuspendFunction2<dev.kioba.anchor.BaseAnchorScope<1:0,1:1>,kotlin.Throwable,kotlin.Unit>?){}[0]
+    final var effectScope // dev.kioba.anchor.test.scopes/GivenScopeImpl.effectScope|{}effectScope[0]
+        final fun <get-effectScope>(): #A? // dev.kioba.anchor.test.scopes/GivenScopeImpl.effectScope.<get-effectScope>|<get-effectScope>(){}[0]
+        final fun <set-effectScope>(#A?) // dev.kioba.anchor.test.scopes/GivenScopeImpl.effectScope.<set-effectScope>|<set-effectScope>(1:0?){}[0]
+    final var initState // dev.kioba.anchor.test.scopes/GivenScopeImpl.initState|{}initState[0]
+        final fun <get-initState>(): #B? // dev.kioba.anchor.test.scopes/GivenScopeImpl.initState.<get-initState>|<get-initState>(){}[0]
+        final fun <set-initState>(#B?) // dev.kioba.anchor.test.scopes/GivenScopeImpl.initState.<set-initState>|<set-initState>(1:1?){}[0]
+    final var onDomainError // dev.kioba.anchor.test.scopes/GivenScopeImpl.onDomainError|{}onDomainError[0]
+        final fun <get-onDomainError>(): kotlin.coroutines/SuspendFunction2<dev.kioba.anchor/BaseAnchorScope<#A, #B>, #C, kotlin/Unit>? // dev.kioba.anchor.test.scopes/GivenScopeImpl.onDomainError.<get-onDomainError>|<get-onDomainError>(){}[0]
+        final fun <set-onDomainError>(kotlin.coroutines/SuspendFunction2<dev.kioba.anchor/BaseAnchorScope<#A, #B>, #C, kotlin/Unit>?) // dev.kioba.anchor.test.scopes/GivenScopeImpl.onDomainError.<set-onDomainError>|<set-onDomainError>(kotlin.coroutines.SuspendFunction2<dev.kioba.anchor.BaseAnchorScope<1:0,1:1>,1:2,kotlin.Unit>?){}[0]
+
+    final fun defect(kotlin.coroutines/SuspendFunction2<dev.kioba.anchor/BaseAnchorScope<#A, #B>, kotlin/Throwable, kotlin/Unit>) // dev.kioba.anchor.test.scopes/GivenScopeImpl.defect|defect(kotlin.coroutines.SuspendFunction2<dev.kioba.anchor.BaseAnchorScope<1:0,1:1>,kotlin.Throwable,kotlin.Unit>){}[0]
+    final fun initialState(kotlin/Function0<#B>) // dev.kioba.anchor.test.scopes/GivenScopeImpl.initialState|initialState(kotlin.Function0<1:1>){}[0]
+    final fun onDomainError(kotlin.coroutines/SuspendFunction2<dev.kioba.anchor/BaseAnchorScope<#A, #B>, #C, kotlin/Unit>) // dev.kioba.anchor.test.scopes/GivenScopeImpl.onDomainError|onDomainError(kotlin.coroutines.SuspendFunction2<dev.kioba.anchor.BaseAnchorScope<1:0,1:1>,1:2,kotlin.Unit>){}[0]
+    final suspend fun effect(kotlin.coroutines/SuspendFunction1<#A, kotlin/Unit>) // dev.kioba.anchor.test.scopes/GivenScopeImpl.effect|effect(kotlin.coroutines.SuspendFunction1<1:0,kotlin.Unit>){}[0]
+    final suspend fun effectScope(kotlin/Function0<#A>) // dev.kioba.anchor.test.scopes/GivenScopeImpl.effectScope|effectScope(kotlin.Function0<1:0>){}[0]
+}
+
+final class <#A: dev.kioba.anchor/Effect, #B: dev.kioba.anchor/ViewState, #C: kotlin/Any> dev.kioba.anchor.test.scopes/SequenceStep { // dev.kioba.anchor.test.scopes/SequenceStep|null[0]
+    constructor <init>(dev.kioba.anchor.test.scopes/GivenScopeImpl<#A, #B, #C>, kotlin.coroutines/SuspendFunction1<dev.kioba.anchor/Anchor<#A, #B, #C>, kotlin/Unit>, kotlin.collections/List<dev.kioba.anchor.test.scopes/VerifyAction>, #C?, kotlin/Throwable?) // dev.kioba.anchor.test.scopes/SequenceStep.<init>|<init>(dev.kioba.anchor.test.scopes.GivenScopeImpl<1:0,1:1,1:2>;kotlin.coroutines.SuspendFunction1<dev.kioba.anchor.Anchor<1:0,1:1,1:2>,kotlin.Unit>;kotlin.collections.List<dev.kioba.anchor.test.scopes.VerifyAction>;1:2?;kotlin.Throwable?){}[0]
+
+    final val action // dev.kioba.anchor.test.scopes/SequenceStep.action|{}action[0]
+        final fun <get-action>(): kotlin.coroutines/SuspendFunction1<dev.kioba.anchor/Anchor<#A, #B, #C>, kotlin/Unit> // dev.kioba.anchor.test.scopes/SequenceStep.action.<get-action>|<get-action>(){}[0]
+    final val defectAssertion // dev.kioba.anchor.test.scopes/SequenceStep.defectAssertion|{}defectAssertion[0]
+        final fun <get-defectAssertion>(): kotlin/Throwable? // dev.kioba.anchor.test.scopes/SequenceStep.defectAssertion.<get-defectAssertion>|<get-defectAssertion>(){}[0]
+    final val domainErrorAssertion // dev.kioba.anchor.test.scopes/SequenceStep.domainErrorAssertion|{}domainErrorAssertion[0]
+        final fun <get-domainErrorAssertion>(): #C? // dev.kioba.anchor.test.scopes/SequenceStep.domainErrorAssertion.<get-domainErrorAssertion>|<get-domainErrorAssertion>(){}[0]
+    final val expectedActions // dev.kioba.anchor.test.scopes/SequenceStep.expectedActions|{}expectedActions[0]
+        final fun <get-expectedActions>(): kotlin.collections/List<dev.kioba.anchor.test.scopes/VerifyAction> // dev.kioba.anchor.test.scopes/SequenceStep.expectedActions.<get-expectedActions>|<get-expectedActions>(){}[0]
+    final val given // dev.kioba.anchor.test.scopes/SequenceStep.given|{}given[0]
+        final fun <get-given>(): dev.kioba.anchor.test.scopes/GivenScopeImpl<#A, #B, #C> // dev.kioba.anchor.test.scopes/SequenceStep.given.<get-given>|<get-given>(){}[0]
+}
+
+final class <#A: dev.kioba.anchor/Effect, #B: dev.kioba.anchor/ViewState, #C: kotlin/Any> dev.kioba.anchor.test.scopes/VerifyScopeImpl : dev.kioba.anchor.test.scopes/VerifyScope<#A, #B, #C> { // dev.kioba.anchor.test.scopes/VerifyScopeImpl|null[0]
+    constructor <init>(kotlin.collections/MutableList<dev.kioba.anchor.test.scopes/VerifyAction> = ...) // dev.kioba.anchor.test.scopes/VerifyScopeImpl.<init>|<init>(kotlin.collections.MutableList<dev.kioba.anchor.test.scopes.VerifyAction>){}[0]
+
+    final val expectedActions // dev.kioba.anchor.test.scopes/VerifyScopeImpl.expectedActions|{}expectedActions[0]
+        final fun <get-expectedActions>(): kotlin.collections/MutableList<dev.kioba.anchor.test.scopes/VerifyAction> // dev.kioba.anchor.test.scopes/VerifyScopeImpl.expectedActions.<get-expectedActions>|<get-expectedActions>(){}[0]
+
+    final var defectAssertion // dev.kioba.anchor.test.scopes/VerifyScopeImpl.defectAssertion|{}defectAssertion[0]
+        final fun <get-defectAssertion>(): kotlin/Throwable? // dev.kioba.anchor.test.scopes/VerifyScopeImpl.defectAssertion.<get-defectAssertion>|<get-defectAssertion>(){}[0]
+        final fun <set-defectAssertion>(kotlin/Throwable?) // dev.kioba.anchor.test.scopes/VerifyScopeImpl.defectAssertion.<set-defectAssertion>|<set-defectAssertion>(kotlin.Throwable?){}[0]
+    final var domainErrorAssertion // dev.kioba.anchor.test.scopes/VerifyScopeImpl.domainErrorAssertion|{}domainErrorAssertion[0]
+        final fun <get-domainErrorAssertion>(): #C? // dev.kioba.anchor.test.scopes/VerifyScopeImpl.domainErrorAssertion.<get-domainErrorAssertion>|<get-domainErrorAssertion>(){}[0]
+        final fun <set-domainErrorAssertion>(#C?) // dev.kioba.anchor.test.scopes/VerifyScopeImpl.domainErrorAssertion.<set-domainErrorAssertion>|<set-domainErrorAssertion>(1:2?){}[0]
+
+    final fun assertDefect(kotlin/Function0<kotlin/Throwable>) // dev.kioba.anchor.test.scopes/VerifyScopeImpl.assertDefect|assertDefect(kotlin.Function0<kotlin.Throwable>){}[0]
+    final fun assertDomainError(kotlin/Function0<#C>) // dev.kioba.anchor.test.scopes/VerifyScopeImpl.assertDomainError|assertDomainError(kotlin.Function0<1:2>){}[0]
+    final fun assertEffect(kotlin/Function1<#A, kotlin/Unit>) // dev.kioba.anchor.test.scopes/VerifyScopeImpl.assertEffect|assertEffect(kotlin.Function1<1:0,kotlin.Unit>){}[0]
+    final fun assertEvent(kotlin/Function0<dev.kioba.anchor/Event>) // dev.kioba.anchor.test.scopes/VerifyScopeImpl.assertEvent|assertEvent(kotlin.Function0<dev.kioba.anchor.Event>){}[0]
+    final fun assertOrDie(kotlin/Function0<#C>) // dev.kioba.anchor.test.scopes/VerifyScopeImpl.assertOrDie|assertOrDie(kotlin.Function0<1:2>){}[0]
+    final fun assertRaise(kotlin/Function0<#C>) // dev.kioba.anchor.test.scopes/VerifyScopeImpl.assertRaise|assertRaise(kotlin.Function0<1:2>){}[0]
+    final fun assertSignal(kotlin/Function0<dev.kioba.anchor/Signal>) // dev.kioba.anchor.test.scopes/VerifyScopeImpl.assertSignal|assertSignal(kotlin.Function0<dev.kioba.anchor.Signal>){}[0]
+    final fun assertState(kotlin/Function1<#B, #B>) // dev.kioba.anchor.test.scopes/VerifyScopeImpl.assertState|assertState(kotlin.Function1<1:1,1:1>){}[0]
+}
+
+final class <#A: kotlin/Any> dev.kioba.anchor.test.scopes/OrDieAction : dev.kioba.anchor.test.scopes/VerifyAction { // dev.kioba.anchor.test.scopes/OrDieAction|null[0]
+    constructor <init>(#A) // dev.kioba.anchor.test.scopes/OrDieAction.<init>|<init>(1:0){}[0]
+
+    final val error // dev.kioba.anchor.test.scopes/OrDieAction.error|{}error[0]
+        final fun <get-error>(): #A // dev.kioba.anchor.test.scopes/OrDieAction.error.<get-error>|<get-error>(){}[0]
+
+    final fun component1(): #A // dev.kioba.anchor.test.scopes/OrDieAction.component1|component1(){}[0]
+    final fun copy(#A = ...): dev.kioba.anchor.test.scopes/OrDieAction<#A> // dev.kioba.anchor.test.scopes/OrDieAction.copy|copy(1:0){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kioba.anchor.test.scopes/OrDieAction.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kioba.anchor.test.scopes/OrDieAction.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kioba.anchor.test.scopes/OrDieAction.toString|toString(){}[0]
+}
+
+final class <#A: kotlin/Any> dev.kioba.anchor.test.scopes/RaiseAction : dev.kioba.anchor.test.scopes/VerifyAction { // dev.kioba.anchor.test.scopes/RaiseAction|null[0]
+    constructor <init>(#A) // dev.kioba.anchor.test.scopes/RaiseAction.<init>|<init>(1:0){}[0]
+
+    final val error // dev.kioba.anchor.test.scopes/RaiseAction.error|{}error[0]
+        final fun <get-error>(): #A // dev.kioba.anchor.test.scopes/RaiseAction.error.<get-error>|<get-error>(){}[0]
+
+    final fun component1(): #A // dev.kioba.anchor.test.scopes/RaiseAction.component1|component1(){}[0]
+    final fun copy(#A = ...): dev.kioba.anchor.test.scopes/RaiseAction<#A> // dev.kioba.anchor.test.scopes/RaiseAction.copy|copy(1:0){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kioba.anchor.test.scopes/RaiseAction.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kioba.anchor.test.scopes/RaiseAction.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kioba.anchor.test.scopes/RaiseAction.toString|toString(){}[0]
+}
+
+final class <#A: kotlin/Any?> dev.kioba.anchor.test.scopes/EffectAction : dev.kioba.anchor.test.scopes/VerifyAction { // dev.kioba.anchor.test.scopes/EffectAction|null[0]
+    constructor <init>(kotlin/Function1<#A, kotlin/Unit>) // dev.kioba.anchor.test.scopes/EffectAction.<init>|<init>(kotlin.Function1<1:0,kotlin.Unit>){}[0]
+
+    final val effect // dev.kioba.anchor.test.scopes/EffectAction.effect|{}effect[0]
+        final fun <get-effect>(): kotlin/Function1<#A, kotlin/Unit> // dev.kioba.anchor.test.scopes/EffectAction.effect.<get-effect>|<get-effect>(){}[0]
+
+    final fun component1(): kotlin/Function1<#A, kotlin/Unit> // dev.kioba.anchor.test.scopes/EffectAction.component1|component1(){}[0]
+    final fun copy(kotlin/Function1<#A, kotlin/Unit> = ...): dev.kioba.anchor.test.scopes/EffectAction<#A> // dev.kioba.anchor.test.scopes/EffectAction.copy|copy(kotlin.Function1<1:0,kotlin.Unit>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kioba.anchor.test.scopes/EffectAction.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kioba.anchor.test.scopes/EffectAction.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kioba.anchor.test.scopes/EffectAction.toString|toString(){}[0]
+}
+
+final class <#A: kotlin/Any?> dev.kioba.anchor.test.scopes/ReducerAction : dev.kioba.anchor.test.scopes/VerifyAction { // dev.kioba.anchor.test.scopes/ReducerAction|null[0]
+    constructor <init>(kotlin/Function1<#A, #A>) // dev.kioba.anchor.test.scopes/ReducerAction.<init>|<init>(kotlin.Function1<1:0,1:0>){}[0]
+
+    final val reduce // dev.kioba.anchor.test.scopes/ReducerAction.reduce|{}reduce[0]
+        final fun <get-reduce>(): kotlin/Function1<#A, #A> // dev.kioba.anchor.test.scopes/ReducerAction.reduce.<get-reduce>|<get-reduce>(){}[0]
+
+    final fun component1(): kotlin/Function1<#A, #A> // dev.kioba.anchor.test.scopes/ReducerAction.component1|component1(){}[0]
+    final fun copy(kotlin/Function1<#A, #A> = ...): dev.kioba.anchor.test.scopes/ReducerAction<#A> // dev.kioba.anchor.test.scopes/ReducerAction.copy|copy(kotlin.Function1<1:0,1:0>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kioba.anchor.test.scopes/ReducerAction.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kioba.anchor.test.scopes/ReducerAction.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kioba.anchor.test.scopes/ReducerAction.toString|toString(){}[0]
+}
+
+final class dev.kioba.anchor.test.scopes/EffectCallCursor { // dev.kioba.anchor.test.scopes/EffectCallCursor|null[0]
+    constructor <init>(kotlin.collections/List<kotlin/Int>) // dev.kioba.anchor.test.scopes/EffectCallCursor.<init>|<init>(kotlin.collections.List<kotlin.Int>){}[0]
+
+    final fun consume(kotlin/Int) // dev.kioba.anchor.test.scopes/EffectCallCursor.consume|consume(kotlin.Int){}[0]
+}
+
+final class dev.kioba.anchor.test.scopes/EventAction : dev.kioba.anchor.test.scopes/VerifyAction { // dev.kioba.anchor.test.scopes/EventAction|null[0]
+    constructor <init>(kotlin/Function0<dev.kioba.anchor/Event>) // dev.kioba.anchor.test.scopes/EventAction.<init>|<init>(kotlin.Function0<dev.kioba.anchor.Event>){}[0]
+
+    final val event // dev.kioba.anchor.test.scopes/EventAction.event|{}event[0]
+        final fun <get-event>(): kotlin/Function0<dev.kioba.anchor/Event> // dev.kioba.anchor.test.scopes/EventAction.event.<get-event>|<get-event>(){}[0]
+
+    final fun component1(): kotlin/Function0<dev.kioba.anchor/Event> // dev.kioba.anchor.test.scopes/EventAction.component1|component1(){}[0]
+    final fun copy(kotlin/Function0<dev.kioba.anchor/Event> = ...): dev.kioba.anchor.test.scopes/EventAction // dev.kioba.anchor.test.scopes/EventAction.copy|copy(kotlin.Function0<dev.kioba.anchor.Event>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kioba.anchor.test.scopes/EventAction.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kioba.anchor.test.scopes/EventAction.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kioba.anchor.test.scopes/EventAction.toString|toString(){}[0]
+}
+
+final class dev.kioba.anchor.test.scopes/SignalAction : dev.kioba.anchor.test.scopes/VerifyAction { // dev.kioba.anchor.test.scopes/SignalAction|null[0]
+    constructor <init>(kotlin/Function0<dev.kioba.anchor/Signal>) // dev.kioba.anchor.test.scopes/SignalAction.<init>|<init>(kotlin.Function0<dev.kioba.anchor.Signal>){}[0]
+
+    final val signal // dev.kioba.anchor.test.scopes/SignalAction.signal|{}signal[0]
+        final fun <get-signal>(): kotlin/Function0<dev.kioba.anchor/Signal> // dev.kioba.anchor.test.scopes/SignalAction.signal.<get-signal>|<get-signal>(){}[0]
+
+    final fun component1(): kotlin/Function0<dev.kioba.anchor/Signal> // dev.kioba.anchor.test.scopes/SignalAction.component1|component1(){}[0]
+    final fun copy(kotlin/Function0<dev.kioba.anchor/Signal> = ...): dev.kioba.anchor.test.scopes/SignalAction // dev.kioba.anchor.test.scopes/SignalAction.copy|copy(kotlin.Function0<dev.kioba.anchor.Signal>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kioba.anchor.test.scopes/SignalAction.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kioba.anchor.test.scopes/SignalAction.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kioba.anchor.test.scopes/SignalAction.toString|toString(){}[0]
+}
+
+final fun <#A: dev.kioba.anchor/Effect, #B: dev.kioba.anchor/ViewState, #C: kotlin/Any> dev.kioba.anchor.test.scopes/assertHandlers(dev.kioba.anchor.test.scopes/AnchorTestRuntime<#A, #B, #C>, #C?, kotlin/Throwable?) // dev.kioba.anchor.test.scopes/assertHandlers|assertHandlers(dev.kioba.anchor.test.scopes.AnchorTestRuntime<0:0,0:1,0:2>;0:2?;kotlin.Throwable?){0§<dev.kioba.anchor.Effect>;1§<dev.kioba.anchor.ViewState>;2§<kotlin.Any>}[0]
+final inline fun <#A: reified dev.kioba.anchor/Effect, #B: reified dev.kioba.anchor/ViewState, #C: kotlin/Any> dev.kioba.anchor.test.scopes/assertEvents(kotlin.collections/MutableList<dev.kioba.anchor.test.scopes/VerifyAction>, kotlin.collections/List<kotlin/Int>, #B, #A, kotlin.collections/List<dev.kioba.anchor.test.scopes/VerifyAction>) // dev.kioba.anchor.test.scopes/assertEvents|assertEvents(kotlin.collections.MutableList<dev.kioba.anchor.test.scopes.VerifyAction>;kotlin.collections.List<kotlin.Int>;0:1;0:0;kotlin.collections.List<dev.kioba.anchor.test.scopes.VerifyAction>){0§<dev.kioba.anchor.Effect>;1§<dev.kioba.anchor.ViewState>;2§<kotlin.Any>}[0]
+final inline fun <#A: reified dev.kioba.anchor/Effect, #B: reified dev.kioba.anchor/ViewState, #C: kotlin/Any> dev.kioba.anchor.test/runAnchorSequenceTest(noinline kotlin/Function1<dev.kioba.anchor/RememberAnchorScope, dev.kioba.anchor/Anchor<#A, #B, #C>>, crossinline kotlin.coroutines/SuspendFunction1<dev.kioba.anchor.test.scopes/AnchorSequenceTestScope<#A, #B, #C>, kotlin/Unit>) // dev.kioba.anchor.test/runAnchorSequenceTest|runAnchorSequenceTest(kotlin.Function1<dev.kioba.anchor.RememberAnchorScope,dev.kioba.anchor.Anchor<0:0,0:1,0:2>>;kotlin.coroutines.SuspendFunction1<dev.kioba.anchor.test.scopes.AnchorSequenceTestScope<0:0,0:1,0:2>,kotlin.Unit>){0§<dev.kioba.anchor.Effect>;1§<dev.kioba.anchor.ViewState>;2§<kotlin.Any>}[0]
+final inline fun <#A: reified dev.kioba.anchor/Effect, #B: reified dev.kioba.anchor/ViewState, #C: kotlin/Any> dev.kioba.anchor.test/runAnchorTest(noinline kotlin/Function1<dev.kioba.anchor/RememberAnchorScope, dev.kioba.anchor/Anchor<#A, #B, #C>>, crossinline kotlin.coroutines/SuspendFunction1<dev.kioba.anchor.test.scopes/AnchorTestScope<#A, #B, #C>, kotlin/Unit>) // dev.kioba.anchor.test/runAnchorTest|runAnchorTest(kotlin.Function1<dev.kioba.anchor.RememberAnchorScope,dev.kioba.anchor.Anchor<0:0,0:1,0:2>>;kotlin.coroutines.SuspendFunction1<dev.kioba.anchor.test.scopes.AnchorTestScope<0:0,0:1,0:2>,kotlin.Unit>){0§<dev.kioba.anchor.Effect>;1§<dev.kioba.anchor.ViewState>;2§<kotlin.Any>}[0]
+final suspend inline fun <#A: reified dev.kioba.anchor/Effect, #B: reified dev.kioba.anchor/ViewState, #C: kotlin/Any> (dev.kioba.anchor.test.scopes/AnchorSequenceTestScope<#A, #B, #C>).dev.kioba.anchor.test.scopes/assertSequence() // dev.kioba.anchor.test.scopes/assertSequence|assertSequence@dev.kioba.anchor.test.scopes.AnchorSequenceTestScope<0:0,0:1,0:2>(){0§<dev.kioba.anchor.Effect>;1§<dev.kioba.anchor.ViewState>;2§<kotlin.Any>}[0]
+final suspend inline fun <#A: reified dev.kioba.anchor/Effect, #B: reified dev.kioba.anchor/ViewState, #C: kotlin/Any> (dev.kioba.anchor.test.scopes/AnchorSequenceTestScope<#A, #B, #C>).dev.kioba.anchor.test.scopes/buildBaseRuntime(): dev.kioba.anchor.test.scopes/AnchorTestRuntime<#A, #B, #C> // dev.kioba.anchor.test.scopes/buildBaseRuntime|buildBaseRuntime@dev.kioba.anchor.test.scopes.AnchorSequenceTestScope<0:0,0:1,0:2>(){0§<dev.kioba.anchor.Effect>;1§<dev.kioba.anchor.ViewState>;2§<kotlin.Any>}[0]
+final suspend inline fun <#A: reified dev.kioba.anchor/Effect, #B: reified dev.kioba.anchor/ViewState, #C: kotlin/Any> (dev.kioba.anchor.test.scopes/AnchorTestScope<#A, #B, #C>).dev.kioba.anchor.test.scopes/assert() // dev.kioba.anchor.test.scopes/assert|assert@dev.kioba.anchor.test.scopes.AnchorTestScope<0:0,0:1,0:2>(){0§<dev.kioba.anchor.Effect>;1§<dev.kioba.anchor.ViewState>;2§<kotlin.Any>}[0]
+final suspend inline fun <#A: reified dev.kioba.anchor/Effect, #B: reified dev.kioba.anchor/ViewState, #C: kotlin/Any> (dev.kioba.anchor.test.scopes/AnchorTestScope<#A, #B, #C>).dev.kioba.anchor.test.scopes/buildBaseRuntime(): dev.kioba.anchor.test.scopes/AnchorTestRuntime<#A, #B, #C> // dev.kioba.anchor.test.scopes/buildBaseRuntime|buildBaseRuntime@dev.kioba.anchor.test.scopes.AnchorTestScope<0:0,0:1,0:2>(){0§<dev.kioba.anchor.Effect>;1§<dev.kioba.anchor.ViewState>;2§<kotlin.Any>}[0]
