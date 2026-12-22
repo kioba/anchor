@@ -1,4 +1,5 @@
-# Base-vs-head runtime benchmarks for every PR (plan 033, spec §4.2-4.5); report-only until METRICS_ENFORCE is 'true'.
+# Base-vs-head runtime benchmarks, artifact sizes and contract changes for every PR (plan 033, spec §4.2-4.5);
+# report-only until METRICS_ENFORCE is 'true'.
 name: 'metrics'
 
 on:
@@ -39,6 +40,7 @@ jobs:
       head_sha: ${{ steps.refs.outputs.head_sha }}
       bench: ${{ steps.scope.outputs.bench }}
       bench_sources_changed: ${{ steps.scope.outputs.bench_sources_changed }}
+      size: ${{ steps.scope.outputs.size }}
     steps:
       - name: checkout project
         uses: actions/checkout@v4
@@ -72,12 +74,14 @@ jobs:
   build:
     name: 'metrics: build ${{ matrix.side }}'
     needs: scope
-    if: needs.scope.outputs.bench == 'true'
+    if: needs.scope.outputs.bench == 'true' || needs.scope.outputs.size == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     continue-on-error: ${{ matrix.side == 'base' }}
     permissions:
       contents: read
+    env:
+      NETWORK_ERRORS: 'Could not (resolve|GET|HEAD|download)|Plugin \[id: .*\] was not found|Connection (reset|refused)|Read timed out|Connect timed out|Received status code 5[0-9][0-9]'
     strategy:
       fail-fast: false
       matrix:
@@ -102,6 +106,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Build the benchmark jar
+        if: needs.scope.outputs.bench == 'true'
         run: |
           shopt -s nullglob
           mkdir -p "$RUNNER_TEMP/metrics"
@@ -109,7 +114,6 @@ jobs:
             echo "no benchmarks in this tree" > "$RUNNER_TEMP/metrics/no-benchmarks.txt"
             exit 0
           fi
-          NETWORK_ERRORS='Could not (resolve|GET|HEAD|download)|Plugin \[id: .*\] was not found|Connection (reset|refused)|Read timed out|Connect timed out|Received status code 5[0-9][0-9]'
           for attempt in 1 2; do
             if ./gradlew :anchor:desktopBenchmarkBenchmarkJar --no-daemon 2>&1 | tee "$RUNNER_TEMP/gradle-$attempt.log"; then
               break
@@ -125,10 +129,39 @@ jobs:
           cp "${JARS[0]}" "$RUNNER_TEMP/metrics/jmh.jar"
 
       - name: upload
+        if: needs.scope.outputs.bench == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: metrics-${{ matrix.side }}
           path: ${{ runner.temp }}/metrics
+          retention-days: 7
+          overwrite: true
+
+      - name: Publish to a scratch repository and list artifact sizes
+        if: needs.scope.outputs.size == 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/sizes"
+          for attempt in 1 2; do
+            if ./gradlew :anchor:publishToMavenLocal :anchor-compose:publishToMavenLocal :anchor-test:publishToMavenLocal \
+              -Dmaven.repo.local="$RUNNER_TEMP/m2" --no-daemon 2>&1 | tee "$RUNNER_TEMP/publish-$attempt.log"; then
+              break
+            fi
+            if [ "$attempt" -eq 1 ] && grep -qE "$NETWORK_ERRORS" "$RUNNER_TEMP/publish-1.log"; then
+              echo "::warning::publishing hit a network error; retrying once"
+              continue
+            fi
+            exit 1
+          done
+          (cd "$RUNNER_TEMP/m2/dev/kioba/anchor" && find . -type f \( -name '*.jar' -o -name '*.aar' -o -name '*.klib' \) \
+            ! -name '*-sources.jar' ! -name '*-javadoc.jar' -printf '%P\t%s\n' | sort) > "$RUNNER_TEMP/sizes/sizes.tsv"
+          cat "$RUNNER_TEMP/sizes/sizes.tsv"
+
+      - name: upload sizes
+        if: needs.scope.outputs.size == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sizes-${{ matrix.side }}
+          path: ${{ runner.temp }}/sizes
           retention-days: 7
           overwrite: true
 
@@ -194,6 +227,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ needs.scope.outputs.head_sha || github.sha }}
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 0 }}
           persist-credentials: false
 
       - name: download results
@@ -202,6 +236,22 @@ jobs:
         with:
           name: metrics-bench
           path: ${{ runner.temp }}/in/metrics-bench
+
+      - name: download base sizes
+        if: needs.scope.outputs.size == 'true'
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: sizes-base
+          path: ${{ runner.temp }}/in/sizes-base
+
+      - name: download head sizes
+        if: needs.scope.outputs.size == 'true'
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: sizes-head
+          path: ${{ runner.temp }}/in/sizes-head
 
       - name: Self-test the comparator
         run: python3 -m unittest discover -s scripts/metrics -p 'test_*.py'
@@ -212,6 +262,7 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           RESULTS: scope=${{ needs.scope.result }},build=${{ needs.build.result }},bench=${{ needs.bench.result }}
           BENCH_WANTED: ${{ needs.scope.outputs.bench }}
+          SIZE_WANTED: ${{ needs.scope.outputs.size }}
           SOURCES_CHANGED: ${{ needs.scope.outputs.bench_sources_changed }}
           BASE_SHA: ${{ needs.scope.outputs.base_sha }}
           HEAD_SHA: ${{ needs.scope.outputs.head_sha }}
@@ -222,8 +273,12 @@ jobs:
           fi
           python3 scripts/metrics/bench.py --in "$RUNNER_TEMP/in/metrics-bench" --ungated "$BENCH_UNGATED" \
             --sources-changed "${SOURCES_CHANGED:-false}" --json bench.json --md bench.md
-          python3 scripts/metrics/gate.py --bench bench.json --bench-md bench.md --labels "$LABELS" \
-            --enforce "$METRICS_ENFORCE" --event "$GITHUB_EVENT_NAME" --bench-wanted "${BENCH_WANTED:-false}" \
+          python3 scripts/metrics/size.py compare --base "$RUNNER_TEMP/in/sizes-base/sizes.tsv" \
+            --head "$RUNNER_TEMP/in/sizes-head/sizes.tsv" --json size.json --md size.md
+          bash scripts/metrics/contract.sh "$BASE_SHA" "$HEAD_SHA" > contract.md
+          python3 scripts/metrics/gate.py --bench bench.json --bench-md bench.md --size size.json --size-md size.md \
+            --contract-md contract.md --labels "$LABELS" --enforce "$METRICS_ENFORCE" --event "$GITHUB_EVENT_NAME" \
+            --bench-wanted "${BENCH_WANTED:-false}" --size-wanted "${SIZE_WANTED:-false}" \
             --results "$RESULTS" --base "$BASE_SHA" --head "$HEAD_SHA" \
             --out-md report.md --out-verdict verdict.txt
           cat report.md >> "$GITHUB_STEP_SUMMARY"
@@ -235,6 +290,7 @@ jobs:
           path: |
             report.md
             bench.json
+            size.json
           retention-days: 30
           overwrite: true
 
