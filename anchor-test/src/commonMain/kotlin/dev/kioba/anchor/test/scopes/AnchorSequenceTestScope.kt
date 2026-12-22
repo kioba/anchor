@@ -9,8 +9,6 @@ import dev.kioba.anchor.ViewState
 import dev.kioba.anchor.internal.safeExecute
 import dev.kioba.anchor.test.AnchorTestDsl
 
-// ── Internal model ────────────────────────────────────────────────────────────
-
 @PublishedApi
 internal class SequenceStep<R, S, Err>(
   val given: GivenScopeImpl<R, S, Err>,
@@ -19,8 +17,6 @@ internal class SequenceStep<R, S, Err>(
   val domainErrorAssertion: Err?,
   val defectAssertion: Throwable?,
 ) where R : Effect, S : ViewState, Err : Any
-
-// ── Public scopes ─────────────────────────────────────────────────────────────
 
 @AnchorTestDsl
 public class AnchorSequenceTestScope<R : Effect, S : ViewState, Err : Any>(
@@ -94,12 +90,11 @@ public class AnchorStepScope<R : Effect, S : ViewState, Err : Any> {
   }
 }
 
-// ── Execution ─────────────────────────────────────────────────────────────────
-
 @PublishedApi
 internal suspend inline fun <reified R : Effect, reified S : ViewState, Err : Any> AnchorSequenceTestScope<R, S, Err>.assertSequence() {
   val base: AnchorTestRuntime<R, S, Err> = buildBaseRuntime<R, S, Err>()
   var currentState: S = base.initState
+  for (configure in outerGiven.effects) { base.effectScope.configure() }
 
   for (step in steps) {
     val stepEffectScope: R = base.effectScope
@@ -132,6 +127,7 @@ internal suspend inline fun <reified R : Effect, reified S : ViewState, Err : An
 
     assertEvents<R, S, Err>(
       actualActions = stepRuntime.verifyActions,
+      effectCallPositions = stepRuntime.effectCallPositions,
       initialState = currentState,
       effectScope = stepEffectScope,
       expectedActions = step.expectedActions,

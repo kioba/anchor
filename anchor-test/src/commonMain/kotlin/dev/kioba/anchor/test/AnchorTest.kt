@@ -28,8 +28,8 @@ import kotlinx.coroutines.test.runTest
  *   signal or event, not that a collector or `connect()` handler received it.
  * - The `post` and `emit` blocks are evaluated by `verify`, after the action has finished, so
  *   values they read (such as a `var` the action changes later) are read then, not at the call.
- * - `effect` calls are not recorded, so `assertEffect` cannot confirm that one ran (see
- *   [dev.kioba.anchor.test.scopes.VerifyScope.assertEffect]).
+ * - `assertEffect` checks that an `effect` call happened at that point in the order, not which one
+ *   (see [dev.kioba.anchor.test.scopes.VerifyScope.assertEffect]).
  *
  * Cover cancellation, debouncing, dispatcher use, `init`, subscriptions and signal delivery with a
  * test that drives the production runtime through a public entry point: the `ContainerViewModel`
