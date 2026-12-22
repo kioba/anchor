@@ -156,8 +156,9 @@ internal inline fun <reified R : Effect, reified S : ViewState, Err : Any> asser
   val recordedCount = actualActions.size
   val effectCalls = EffectCallCursor(effectCallPositions)
 
-  expectedActions
-    .runningFold(initialState) { currentState, action ->
+  var currentState = initialState
+  for (action in expectedActions) {
+    currentState =
       when (action) {
         is EffectAction<*> -> {
           effectCalls.consume(matched = recordedCount - actualActions.size)
@@ -200,7 +201,7 @@ internal inline fun <reified R : Effect, reified S : ViewState, Err : Any> asser
           currentState
         }
       }
-    }
+  }
 }
 
 @PublishedApi
