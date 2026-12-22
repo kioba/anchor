@@ -97,3 +97,8 @@ jobs:
 
       - name: run tests
         run: ./gradlew build --no-daemon
+
+      # publish_docs.yml only deploys the site when Dokka succeeds, so break the
+      # build here instead of silently stalling docs deploys after a merge.
+      - name: generate API reference
+        run: ./gradlew :dokkaGenerate --no-daemon
