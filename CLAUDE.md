@@ -85,6 +85,10 @@ See https://gitmoji.dev for the full list.
 # Update lint baseline
 ./gradlew updateLintBaseline
 
+# Public API (ABI) dumps: committed under <module>/api/, checked by `check`
+./gradlew checkKotlinAbi            # fails on any public/binary API change
+./gradlew updateKotlinAbi           # after an intended API change; commit the dump diff
+
 # Run all checks (tests + lint)
 ./gradlew check
 ```
