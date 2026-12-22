@@ -38,7 +38,8 @@ public class SubscriptionsScope<R, S, Err> internal constructor(
    *
    * If the action calls [Raise.raise] or throws, the error is routed to the `onDomainError`
    * or `defect` handler for that value, and the chain keeps running. If the matching handler
-   * is not configured, the error ends the chain.
+   * is not configured, the error ends the chain. A `CancellationException`, such as a
+   * `withTimeout` firing, is never routed to `defect` and ends the chain silently.
    *
    * Errors thrown before this operator, such as in an inner flow of `flatMapLatest`, are not
    * covered: see [connect] and [anchorErrors].
@@ -60,8 +61,8 @@ public class SubscriptionsScope<R, S, Err> internal constructor(
    * Routes an error from this [Flow] to the [Anchor]'s error handlers, then completes it.
    *
    * Like `catch`, it handles errors from upstream only. A domain error raised upstream goes
-   * to `onDomainError`, and any other error goes to `defect`, as they do for an `.anchor {}`
-   * action. The flow then completes instead of failing.
+   * to `onDomainError`, and any other non-cancellation error goes to `defect`, as they do for
+   * an `.anchor {}` action. The flow then completes instead of failing.
    *
    * Use it at the end of an inner flow, such as the one `flatMapLatest` starts for each event,
    * so that a failure ends only that inner flow. The [connect] handler keeps running, and the
@@ -69,8 +70,14 @@ public class SubscriptionsScope<R, S, Err> internal constructor(
    * retried.
    *
    * Cancelling the coroutine that collects the flow, including `flatMapLatest` switching to
-   * the next event, is never routed. If the matching handler is not configured, the error is
-   * rethrown, which ends the chain as it would without this operator.
+   * the next event, is never routed. The handler runs in that coroutine, so a switch that
+   * happens while it is still running cancels it too.
+   *
+   * If the matching handler is not configured, the error is rethrown, as it would be without
+   * this operator. Any other exception ends the chain. A `CancellationException`, such as a
+   * `withTimeout` firing upstream or a domain error with no `onDomainError`, is never routed
+   * to `defect`. Rethrown from a `flatMapLatest` inner flow, it ends only that inner flow,
+   * silently, and the chain keeps running.
    *
    * Example:
    * ```kotlin

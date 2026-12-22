@@ -2,12 +2,14 @@ package dev.kioba.anchor
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -15,6 +17,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 private sealed interface FetchEvent : Event {
   data class Fetch(val fail: Boolean) : FetchEvent
@@ -203,6 +206,55 @@ class AnchorErrorsTest {
 
         assertEquals(listOf("hang"), ended.value)
         assertEquals(emptyList(), routed.value)
+      }
+    }
+
+  /**
+   * Pins current behavior that plans/030 is expected to change, by routing these
+   * to `defect`; update this test there.
+   *
+   * A timeout and a domain error with no `onDomainError` are both
+   * `CancellationException`s, which `safeExecute` rethrows without routing. Rethrown
+   * from a `flatMapLatest` inner flow, each ends only that inner flow, silently.
+   */
+  @Test
+  fun `a cancellation from an inner flow is not routed and the listener survives`(): Unit =
+    runBlocking {
+      val loads = MutableStateFlow<List<Int>>(emptyList())
+      val innerEnds = MutableStateFlow<List<Throwable?>>(emptyList())
+      val defects = MutableStateFlow<List<Throwable>>(emptyList())
+      val ended = MutableStateFlow<List<String>>(emptyList())
+      val anchor =
+        subscribedAnchor(defect = { e -> defects.update { it + e } }) {
+          connect<FetchEvent> { events ->
+            events
+              .flatMapLatest { event ->
+                flow {
+                  when (event) {
+                    FetchEvent.Hang -> withTimeout(1) { awaitCancellation() }
+                    FetchEvent.Probe -> throw RaisedException(TestError.NotFound)
+                    is FetchEvent.Fetch -> emit(1)
+                  }
+                }.anchorErrors()
+                  .onCompletion { cause -> if (event !is FetchEvent.Fetch) innerEnds.update { it + cause } }
+              }.anchor { value -> loads.update { it + value } }
+              .recordEnd(ended, "fetch")
+          }
+        }
+
+      anchor.whileSubscribed {
+        anchor.emit { FetchEvent.Hang }
+        assertTrue(innerEnds.awaitSize(1).single() is TimeoutCancellationException)
+        anchor.emit { FetchEvent.Fetch(fail = false) }
+        assertEquals(listOf(1), loads.awaitSize(1))
+
+        anchor.emit { FetchEvent.Probe }
+        assertTrue(innerEnds.awaitSize(2).last() is RaisedException)
+        anchor.emit { FetchEvent.Fetch(fail = false) }
+        assertEquals(listOf(1, 1), loads.awaitSize(2))
+
+        assertEquals(emptyList(), defects.value)
+        assertEquals(emptyList(), ended.value)
       }
     }
 
