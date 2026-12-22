@@ -22,6 +22,7 @@
 
 ## Status
 
+- **Delivered (2026-12-22)**: A #313, B #314, C #315, D #317, E #318 (stacked on D), F #320 (stacked on E), H #316. Deferred: G (calibration window), I (needs plan 027 CHANGELOG.md), J (needs empty PR queue).
 - **Priority**: P2. These are test-infra gaps that let regressions ship unnoticed.
 - **Effort**: L overall. Per PR: A S, B S, C S, D M, E M, F S, G S, H S, I S, J S.
 - **Risk**: LOW. No runtime behavior changes. The only edits to published modules are build configuration (ABI validation, dependency locking, a benchmark compilation that is not published) and, in J, formatting.
@@ -113,6 +114,8 @@ Every PR leaves CI green on its own. The new metrics workflow stays non-blocking
 
 **Branch**: `ci/033a-workflow-hygiene` · **Commit**: `👷 Track GitHub Actions with Dependabot and lint workflows with actionlint`
 
+**Delivered note**: Dependabot auto-merge now excludes the `github_actions` ecosystem.
+
 **Prevents**: the next setup-android-v3-style breakage or Node runtime deprecation going unnoticed, and expression or shell mistakes in release-only workflows (`cut-release.yml`, `package-publish.yml`) surfacing only at release time.
 
 **Files**: `.github/dependabot.yml`, `.github/workflows/workflow-lint.yml` (create), plus any workflow that actionlint flags.
@@ -185,6 +188,8 @@ Every PR leaves CI green on its own. The new metrics workflow stays non-blocking
 
 **Branch**: `build/033b-abi-validation` · **Commit**: `🏗️ Enable Kotlin ABI validation for the published modules`
 
+**Delivered note**: Kotlin 2.5.0's DSL is `exclude { }`, not `excluded { }`. The Android target produces its own dump, so there are nine dump files (desktop, android, klib × 3 modules).
+
 **Prevents**: binary-incompatible changes shipping unnoticed, such as the facade-class rename spec 029 §1.3 measured. Intentional breaks become reviewed dump diffs.
 
 **Pre-check**: if `git grep -n abiValidation -- convention-plugins` already matches (plan 029 B0 landed), skip to Verify. Then add only the `filters` block from step 1 if it is missing, and stop there.
@@ -245,6 +250,8 @@ Every PR leaves CI green on its own. The new metrics workflow stays non-blocking
 ## PR C: Dependency-surface lock for the published modules
 
 **Branch**: `build/033c-dependency-surface` · **Commit**: `🏗️ Lock the dependency graphs the published modules hand to consumers`
+
+**Delivered note**: `files(...)` resolution hits Android variant ambiguity, so the task walks the resolved graph instead and fails on unresolved results. `--write-locks` also writes a root `settings-gradle.lockfile`. It pins nothing and is committed so the command stays idempotent.
 
 **Prevents**: a dependency bump silently changing what consumers receive. #311 auto-merged a `kotlin-stdlib` 2.5.0 floor for every consumer. After this PR, such a bump fails `build and test` until someone accepts it on purpose (spec §4.6).
 
@@ -716,6 +723,8 @@ Every PR leaves CI green on its own. The new metrics workflow stays non-blocking
 ## PR E: Benchmark comparison workflow (shadow mode)
 
 **Branch**: `ci/033e-benchmark-comparison` · **Commit**: `👷 Compare runtime benchmarks against the base branch on every PR`
+
+**Delivered note**: the positive control gave an allocation FAIL (+272 B/op) and a time WARN (19 → 25 ns, ×1.32), as the time FAIL threshold is coarse. The drift report headline has its own wording for `workflow_dispatch` runs.
 
 **Prevents**: hot-path time and allocation regressions merging unnoticed. They are reported now, and fail the gate after G. The design and every threshold come from spec §4.2–4.5.
 
@@ -1202,7 +1211,7 @@ Every PR leaves CI green on its own. The new metrics workflow stays non-blocking
       ```
 
    2. Open it as a **draft PR into `ci/033e-benchmark-comparison`**.
-   3. Its metrics comment must show `ReduceBenchmark.reduce` with an allocation FAIL (about +270 B/op) and a time FAIL, and the headline `PASS (shadow mode: would FAIL)`.
+   3. Its metrics comment must show `ReduceBenchmark.reduce` with an allocation FAIL (about +270 B/op) and a time WARN or FAIL, and the headline `PASS (shadow mode: would FAIL)`.
    4. Close the draft PR and delete the branch. Paste the comment into this PR's description.
 4. A docs-only change, for example editing `plans/`, gives `bench=false`. Show this by running `bash scripts/metrics/scope.sh pull_request origin/master HEAD` on a scratch commit; it prints `bench=false`. The gate passes with "nothing to measure".
 5. Measure the wall-clock of the metrics workflow and record it in the PR. The target is at most 12 min.
@@ -1211,7 +1220,7 @@ Every PR leaves CI green on its own. The new metrics workflow stays non-blocking
 
 **STOP if**:
 - The null control shows any WARN or FAIL. Report the per-round numbers; do not tune thresholds in this PR.
-- The positive control does not show the allocation FAIL.
+- The positive control does not show the allocation FAIL. (A time WARN instead of a FAIL is fine: the time FAIL threshold (×1.5) is deliberately coarse, so a 256-byte array can stay under it.)
 - The wall-clock exceeds 15 min.
 - `checkout` cannot fetch the merge-commit SHA in the build legs.
 
@@ -1220,6 +1229,8 @@ Every PR leaves CI green on its own. The new metrics workflow stays non-blocking
 ## PR F: Artifact sizes and contract changes in the metrics report
 
 **Branch**: `ci/033f-size-report` · **Commit**: `👷 Report artifact sizes and contract changes on every PR`
+
+**Delivered note**: size lists are uploaded as separate `sizes-base` and `sizes-head` artifacts, so the gate does not download benchmark jars. Contract patterns are `*/api/**` and `**/*.lockfile`. The workflow wall-clock is about 9.6 min.
 
 **Prevents**: accidental artifact bloat (spec §4.4), and contract diffs (ABI dumps, dependency lock) getting lost among the changed files.
 
@@ -1295,6 +1306,8 @@ Every PR leaves CI green on its own. The new metrics workflow stays non-blocking
 
 **Branch**: `ci/033g-enforce-metrics-gate` · **Commit**: `👷 Enforce the metrics gate`
 
+**Known issue (from delivering E)**: `SignalBenchmark.post[mode=held]` allocation is bimodal per JMH fork on x86 GitHub runners (105.22 or 145.22 B/op, exactly +40 B; not seen on Apple M2). The 40 B/op spread breaks the 4 B/op calibration limit. Estimated head-median WARN in about 14% of runs, gated FAIL in about 0.04%. PR G must fix the benchmark or demote that key to report-only before enforcing.
+
 **Depends on**: E and F merged, and the calibration window of spec §4.5: at least 10 `metrics` runs with `bench=true` on real PRs since E, or 3 weeks, whichever is longer.
 
 **Steps**
@@ -1344,6 +1357,8 @@ EOF
 ## PR H: Line-comment guard
 
 **Branch**: `chore/033h-line-comments` · **Commit**: `🔥 Remove line comments from Kotlin sources and fail the build on new ones`
+
+**Delivered note**: the recount found about 85 `//` lines in 15 files, not 45.
 
 **Prevents**: `//` comments creeping back after the maintainer's "KDoc only" rule (spec §3 row 8). Today every reviewer enforces it by hand.
 

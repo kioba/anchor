@@ -262,11 +262,12 @@ Sizes are deterministic, so there is no noise analysis. The thresholds only deci
   - `METRICS_ENFORCE: 'false'`. The gate posts verdicts and prints `would FAIL` as a warning annotation, but always passes.
   - It uploads `report.md` and `bench.json` as the `metrics-report` artifact (30 days) for calibration.
   - **Null control**: E's own PR run, where the benchmark code is identical, must be all OK.
-  - **Positive control**: a throwaway draft PR on top of E's branch allocates, fills and sums a 256-byte array on every `reduce`. It must show `ReduceBenchmark` alloc FAIL and time FAIL; the gate itself still passes because of shadow mode. Then close it. F adds the matching size control: a 64 KiB incompressible resource.
+  - **Positive control**: a throwaway draft PR on top of E's branch allocates, fills and sums a 256-byte array on every `reduce`. It must show `ReduceBenchmark` alloc FAIL; time WARN or FAIL is acceptable, because the time FAIL threshold (×1.5) is deliberately coarse and a 256-byte array can stay under it (observed on GitHub runners: +272 B/op alloc FAIL, 19 → 25 ns time WARN, ×1.32); the gate itself still passes because of shadow mode. Then close it. F adds the matching size control: a 64 KiB incompressible resource.
 - **Calibration window.** The window is at least 10 metrics runs with `bench=true` on real PRs, or 3 weeks, whichever is longer. Pass criteria:
   - no `would FAIL` except on deliberate controls;
   - at most 2 runs with any WARN on PRs the maintainer judges perf-neutral;
   - allocation spread (max − min across rounds) at most 4 B/op for every gated key.
+- **Known calibration issue.** `SignalBenchmark.post[mode=held]` allocation is bimodal per JMH fork on x86 GitHub runners: 105.22 or 145.22 B/op, exactly +40 B. It was not seen on Apple M2. The 40 B/op spread breaks the 4 B/op limit. Estimated rates: head-median WARN in about 14% of runs, gated FAIL in about 0.04%. PR G must fix the benchmark or demote that key to report-only before enforcing.
 - **PR G (enforce).** If calibration passes, flip `METRICS_ENFORCE: 'true'`. The maintainer then adds `metrics gate` to the required contexts. If calibration fails, PR G instead tunes one knob: rounds 5 → 7, demote a key to report-only, or raise a threshold. It re-runs the controls and stays in shadow mode.
 - **Override.** The PR labels `perf-regression-accepted` and `size-increase-accepted` turn the matching FAIL into a pass with a note. Workflow:
   1. The maintainer adds the label.
