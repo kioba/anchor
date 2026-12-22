@@ -2,6 +2,8 @@ package dev.kioba.anchor
 
 import dev.kioba.anchor.internal.Inbox
 import dev.kioba.anchor.internal.InboxedFlow
+import dev.kioba.anchor.internal.isHandledEscape
+import dev.kioba.anchor.internal.recordHandledEscape
 import dev.kioba.anchor.internal.safeExecute
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -36,10 +38,16 @@ public class SubscriptionsScope<R, S, Err> internal constructor(
   /**
    * Extension function to execute an action on the [Anchor] for each value emitted by a [Flow].
    *
-   * If the action calls [Raise.raise] or throws, the error is routed to the `onDomainError`
-   * or `defect` handler for that value, and the chain keeps running. If the matching handler
-   * is not configured, the error ends the chain. A `CancellationException`, such as a
-   * `withTimeout` firing, is never routed to `defect` and ends the chain silently.
+   * If the action calls [Raise.raise] or throws, the error is routed for that value, and the
+   * chain keeps running:
+   * - a domain error goes to `onDomainError`, or, if that is not configured, to `defect` as a
+   *   [DomainDefectException], as `orDie` would;
+   * - any other exception goes to `defect`. That includes a cancellation that does not come
+   *   from cancelling the chain, such as a `withTimeout` expiry.
+   *
+   * An exception thrown by `onDomainError` goes to `defect`. If no configured handler takes
+   * the error, or `defect` itself throws, the error ends the chain. It is not routed a second
+   * time on the way out.
    *
    * Errors thrown before this operator, such as in an inner flow of `flatMapLatest`, are not
    * covered: see [connect] and [anchorErrors].
@@ -52,8 +60,13 @@ public class SubscriptionsScope<R, S, Err> internal constructor(
     action: suspend Anchor<R, S, Err>.(I) -> Unit,
   ): Flow<I> =
     onEach { value ->
-      safeExecute(anchor, onDomainError, defect) {
-        anchor.action(value)
+      try {
+        safeExecute(anchor, onDomainError, defect) {
+          anchor.action(value)
+        }
+      } catch (e: Throwable) {
+        recordHandledEscape(e)
+        throw e
       }
     }
 
@@ -61,8 +74,9 @@ public class SubscriptionsScope<R, S, Err> internal constructor(
    * Routes an error from this [Flow] to the [Anchor]'s error handlers, then completes it.
    *
    * Like `catch`, it handles errors from upstream only. A domain error raised upstream goes
-   * to `onDomainError`, and any other non-cancellation error goes to `defect`, as they do for
-   * an `.anchor {}` action. The flow then completes instead of failing.
+   * to `onDomainError`, or, if that is not configured, to `defect` as a [DomainDefectException].
+   * Any other error goes to `defect`, as it does for an `.anchor {}` action. The flow then
+   * completes instead of failing.
    *
    * Use it at the end of an inner flow, such as the one `flatMapLatest` starts for each event,
    * so that a failure ends only that inner flow. The [connect] handler keeps running, and the
@@ -71,13 +85,15 @@ public class SubscriptionsScope<R, S, Err> internal constructor(
    *
    * Cancelling the coroutine that collects the flow, including `flatMapLatest` switching to
    * the next event, is never routed. The handler runs in that coroutine, so a switch that
-   * happens while it is still running cancels it too.
+   * happens while it is still running cancels it too. A cancellation that does not come from
+   * cancelling it, such as a `withTimeout` expiry upstream, is an error like any other and goes
+   * to `defect`.
    *
-   * If the matching handler is not configured, the error is rethrown, as it would be without
-   * this operator. Any other exception ends the chain. A `CancellationException`, such as a
-   * `withTimeout` firing upstream or a domain error with no `onDomainError`, is never routed
-   * to `defect`. Rethrown from a `flatMapLatest` inner flow, it ends only that inner flow,
-   * silently, and the chain keeps running.
+   * If no configured handler takes the error, or `defect` itself throws, the error is
+   * rethrown without being routed again, as it would be without this operator. So is an error
+   * that an `.anchor {}` upstream has already routed. A rethrown error ends the chain, except a
+   * `CancellationException`, such as a domain error with neither handler configured: rethrown
+   * from a `flatMapLatest` inner flow, it ends only that inner flow, silently.
    *
    * Example:
    * ```kotlin
@@ -93,8 +109,14 @@ public class SubscriptionsScope<R, S, Err> internal constructor(
    */
   public fun <T> Flow<T>.anchorErrors(): Flow<T> =
     catch { error ->
-      safeExecute(anchor, onDomainError, defect) {
-        throw error
+      if (isHandledEscape(error)) throw error
+      try {
+        safeExecute(anchor, onDomainError, defect) {
+          throw error
+        }
+      } catch (e: Throwable) {
+        recordHandledEscape(e)
+        throw e
       }
     }
 
@@ -109,7 +131,8 @@ public class SubscriptionsScope<R, S, Err> internal constructor(
    * An error inside an `.anchor {}` action is routed for that value, and the handler keeps
    * running. An error that escapes the chain anywhere else, such as an operator before or
    * after `.anchor {}` or an inner flow of `flatMapLatest`, is routed to `onDomainError` or
-   * `defect` once and ends this handler for the rest of the anchor's life. A handler that
+   * `defect` once and ends this handler for the rest of the anchor's life. An exception
+   * thrown by `defect` is never routed back to it: it ends this handler too. A handler that
    * has ended is not restarted. Other handlers keep running either way.
    *
    * To keep the handler alive when an inner flow fails, end the inner flow with

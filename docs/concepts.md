@@ -109,7 +109,11 @@ An error inside `.anchor { }` is routed to `onDomainError` or `defect` for that 
 
 An error that escapes a chain anywhere else is routed once and ends that chain for the rest of the anchor's life. This covers an operator before or after `.anchor { }`, and an inner flow started by `flatMapLatest`. A chain that has ended is not restarted. Other chains keep running either way.
 
-A cancellation exception, such as a `withTimeout` that fires, is never routed to `defect`. Inside `.anchor { }` it ends the chain silently; inside a `flatMapLatest` inner flow it ends only that inner flow.
+A cancellation that does not come from cancelling the chain, such as a `withTimeout` that fires, counts as an error: inside `.anchor { }` or `anchorErrors()` it goes to `defect`. A `raise()` with no `onDomainError` configured goes to `defect` as a `DomainDefectException`. With no `defect`, either one ends the chain silently.
+
+A cancellation thrown inside a `flatMapLatest` inner flow that does not end with `anchorErrors()`, including a `raise()`, never reaches the chain: it ends only that inner flow, silently.
+
+A `defect` handler that throws is not invoked again with its own exception. The error is unhandled, so the chain ends.
 
 To keep a chain alive when an inner flow fails, end the inner flow with `anchorErrors()`. It routes the error the same way, completes only that inner flow, and lets the next event start a fresh one:
 
