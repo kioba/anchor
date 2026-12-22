@@ -20,6 +20,18 @@ public interface VerifyScope<R, S, Err> where R : Effect, S : ViewState, Err : A
     f: () -> Event,
   )
 
+  /**
+   * Asserts that the action entered an `effect { }` block at this point in the order: after the
+   * actions asserted before this call, and before the one asserted next. [f] then runs with the
+   * effect scope after the whole action has finished, so use it for assertions on a fake, for
+   * example `assertEffect { assertEquals(1, api.fetchCount) }`.
+   *
+   * - It does not identify which effect ran, only that one was entered at this point. An effect
+   *   whose block throws still counts.
+   * - Calling an effect method inside [f] calls it again and verifies nothing.
+   * - Effect calls without a matching `assertEffect` are ignored, and `assertEffect` does not count
+   *   toward the recorded actions that the other assertions must match.
+   */
   public fun assertEffect(
     f: R.() -> Unit,
   )
