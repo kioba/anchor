@@ -17,8 +17,15 @@ import org.openjdk.jmh.annotations.State
  *
  * - `sequential`: each call completes before the next, so every call registers, launches, joins
  *   and cleans up a keyed job.
- * - `replace`: [BATCH] callers on one key, each cancelling the previous caller's still-running job,
- *   which is the debounce pattern.
+ * - `replace`: [BATCH] callers on one key, all started before any of their jobs runs, so they form
+ *   a deep same-key replace queue. The second caller takes the runtime's job lock and waits inside
+ *   it for the first job to be cancelled; the callers after it queue on that lock and get it one
+ *   at a time. Each then cancels and joins the job of the caller before it. A job or two is
+ *   cancelled before it starts; every later one is running in `awaitCancellation` when it is
+ *   replaced, so this is the debounce pattern under a burst of calls.
+ *
+ * The `replace` figure includes the time the callers spend queued on that lock. PR #278 narrows
+ * the lock's scope, so it is expected to change this number by design, not as a regression.
  *
  * Guards against map, lock or launch overhead per call, and against joining under a global lock or
  * a growing chain of replaced jobs.

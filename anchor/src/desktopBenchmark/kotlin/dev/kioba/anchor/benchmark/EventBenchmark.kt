@@ -17,6 +17,14 @@ import org.openjdk.jmh.annotations.State
  * handler flow and its `.anchor {}` action (`safeExecute`), down to `reduce`, with [handlers]
  * `connect<Bump>` handlers fanning out the same events.
  *
+ * The [EVENT_BATCH] events go through bounded channels: the 64-event channel `emit {}` sends into
+ * and each handler's 65-event inbox. The emitting coroutine suspends whenever they are full, so this
+ * measures throughput under back-pressure, not the cost of one uncontended `emit {}`.
+ *
+ * Every invocation also builds its runtime and runs `subscribe()`, so each figure includes about
+ * 1/[EVENT_BATCH] of a startup in time and B/op. Read `emit` together with [StartupBenchmark]: a
+ * startup regression shows up in both.
+ *
  * Guards against added hops, per-event allocations in error routing (`recordHandledEscape`), and
  * cost that grows faster than linearly in the number of handlers.
  */
