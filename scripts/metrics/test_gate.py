@@ -102,7 +102,8 @@ class GateTest(unittest.TestCase):
       [result("ReduceBenchmark.reduce", "FAIL")], enforce="true", event="workflow_dispatch"
     )
     self.assertEqual("pass", verdict)
-    self.assertIn("would FAIL", report)
+    self.assertTrue(report.startswith("## Library metrics: PASS (drift report: would FAIL on a PR)\n"))
+    self.assertNotIn("shadow mode", report)
 
   def test_nothing_wanted_passes_with_nothing_to_measure(self):
     _, verdict, report, _ = self.run_gate(status="skipped", bench_wanted="false", jobs=NOTHING_WANTED)

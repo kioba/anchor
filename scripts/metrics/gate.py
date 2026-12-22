@@ -155,10 +155,12 @@ def decide(args):
       annotations.append("::error::metrics: gated benchmark FAIL: " + ", ".join(gated_fails))
   elif not bench_wanted:
     headline = "## Library metrics: PASS (nothing to measure)"
+  elif perf_fail and args.event != "pull_request":
+    headline = "## Library metrics: PASS (drift report: would FAIL on a PR)"
+    notes.append("Drift report: thresholds are reported, never enforced.")
+    annotations.append("::warning::metrics: drift beyond the PR thresholds: " + ", ".join(gated_fails))
   elif perf_fail:
     headline = "## Library metrics: PASS (shadow mode: would FAIL)"
-    if args.event != "pull_request":
-      notes.append("Drift report: thresholds are reported, never enforced.")
     annotations.append("::warning::metrics: would FAIL when enforced: " + ", ".join(gated_fails))
   elif warns or ungated_fails or gated_fails:
     headline = "## Library metrics: WARN"

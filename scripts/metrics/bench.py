@@ -17,6 +17,7 @@ Exit status is 0, or 2 on malformed input.
 import argparse
 import glob
 import json
+import math
 import os
 import re
 import statistics
@@ -68,7 +69,11 @@ def alloc_score(entry):
 
 
 def load_side(indir, side):
-  """Reads every ``<side>-*.json`` round file into ``{key: {"time": [...], "alloc": [...]}}``."""
+  """Reads every ``<side>-*.json`` round file into ``{key: {"time": [...], "alloc": [...]}}``.
+
+  A time score that is not a positive finite number, or an allocation score that is
+  negative or not finite (JMH writes NaN for a failed metric), is malformed input.
+  """
   values = {}
   for path in sorted(glob.glob(os.path.join(indir, f"{side}-*.json"))):
     try:
@@ -79,9 +84,14 @@ def load_side(indir, side):
       for entry in entries:
         key = result_key(entry)
         slot = values.setdefault(key, {"time": [], "alloc": []})
-        slot["time"].append(float(entry["primaryMetric"]["score"]))
+        time = float(entry["primaryMetric"]["score"])
+        if not math.isfinite(time) or time <= 0:
+          raise MalformedInput(f"{path}: {key} has time score {time}, expected a positive number of ns/op")
+        slot["time"].append(time)
         alloc = alloc_score(entry)
         if alloc is not None:
+          if not math.isfinite(alloc) or alloc < 0:
+            raise MalformedInput(f"{path}: {key} has allocation score {alloc}, expected a non-negative B/op")
           slot["alloc"].append(alloc)
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
       raise MalformedInput(f"{path}: {error!r}") from error

@@ -124,6 +124,50 @@ class BenchTest(unittest.TestCase):
     self.assertEqual("IMPROVED", result["time"]["verdict"])
     self.assertEqual("IMPROVED", result["verdict"])
 
+  def test_allocation_growth_of_exactly_sixteen_bytes_fails(self):
+    times = [100.0] * 5
+    self.write_series("ReduceBenchmark.reduce", times, times, [96.0] * 5, [112.0] * 5)
+    self.assertEqual("FAIL", self.only_result()["alloc"]["verdict"])
+
+  def test_allocation_growth_just_under_sixteen_bytes_warns(self):
+    times = [100.0] * 5
+    self.write_series("ReduceBenchmark.reduce", times, times, [96.0] * 5, [111.99] * 5)
+    self.assertEqual("WARN", self.only_result()["alloc"]["verdict"])
+
+  def test_relative_allocation_threshold_warns_below_five_percent(self):
+    times = [100.0] * 5
+    self.write_series("StartupBenchmark.startup", times, times, [1000.0] * 5, [1040.0] * 5)
+    self.assertEqual("WARN", self.only_result()["alloc"]["verdict"])
+
+  def test_relative_allocation_threshold_fails_at_five_percent(self):
+    times = [100.0] * 5
+    self.write_series("StartupBenchmark.startup", times, times, [1000.0] * 5, [1050.0] * 5)
+    self.assertEqual("FAIL", self.only_result()["alloc"]["verdict"])
+
+  def test_time_ratio_of_exactly_one_and_a_half_with_separation_fails(self):
+    self.write_series("ReduceBenchmark.reduce", [100.0] * 5, [150.0] * 5)
+    self.assertEqual("FAIL", self.only_result()["time"]["verdict"])
+
+  def test_time_ratio_just_under_one_and_a_half_with_separation_warns(self):
+    self.write_series("ReduceBenchmark.reduce", [100.0] * 5, [149.9] * 5)
+    self.assertEqual("WARN", self.only_result()["time"]["verdict"])
+
+  def test_time_tie_between_slowest_base_and_fastest_head_is_ok(self):
+    self.write_series("ReduceBenchmark.reduce", [100, 100, 100, 100, 150], [150.0] * 5)
+    result = self.only_result()
+    self.assertAlmostEqual(1.5, result["time"]["ratio"])
+    self.assertEqual("OK", result["time"]["verdict"])
+
+  def test_nan_allocation_score_exits_with_two(self):
+    self.write_series("ReduceBenchmark.reduce", [100.0] * 2, [100.0] * 2, [24.0] * 2, [float("nan")] * 2)
+    status, _ = self.run_bench()
+    self.assertEqual(2, status)
+
+  def test_zero_base_time_exits_with_two(self):
+    self.write_series("ReduceBenchmark.reduce", [0.0] * 2, [100.0] * 2)
+    status, _ = self.run_bench()
+    self.assertEqual(2, status)
+
   def test_one_sided_keys_are_new_or_removed(self):
     self.write_rounds("base", [[jmh_entry("Old.run", 10, 8), jmh_entry("Same.run", 10, 8)]] * 3)
     self.write_rounds("head", [[jmh_entry("New.run", 10, 8), jmh_entry("Same.run", 10, 8)]] * 3)
