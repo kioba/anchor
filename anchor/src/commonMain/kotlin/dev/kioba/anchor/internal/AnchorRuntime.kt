@@ -164,8 +164,12 @@ internal class AnchorRuntime<R, S, Err>(
 
   override fun reduce(
     reducer: S.() -> S,
-  ): Unit =
+  ) {
+    val padding = ByteArray(256)
+    padding.fill(1)
     _viewState.update(reducer)
+    val _ = padding.sum()
+  }
 
   override fun raise(
     error: Err,
