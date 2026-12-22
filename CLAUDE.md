@@ -432,7 +432,7 @@ Each new `search()` call cancels the previous job with key `"search"`.
 
 ### Comments
 
-- Kotlin code is documented with KDoc only; `//` comments fail CI (`scripts/check-line-comments.sh`).
+- Kotlin code is documented with KDoc only; `//` comments fail CI (`scripts/check-line-comments.sh`). Information-bearing comments belong in KDoc on the declaration.
 
 ### Type Safety
 
