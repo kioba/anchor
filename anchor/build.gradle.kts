@@ -59,5 +59,5 @@ benchmark {
 }
 
 tasks.named("check") {
-  dependsOn("desktopBenchmarkBenchmarkJar")
+  dependsOn("compileBenchmarkKotlinDesktop")
 }
