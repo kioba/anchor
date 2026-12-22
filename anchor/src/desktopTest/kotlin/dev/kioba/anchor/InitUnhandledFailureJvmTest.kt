@@ -74,6 +74,6 @@ class InitUnhandledFailureJvmTest {
    * fail whichever test class happens to run next.
    */
   private fun discardCollectedUncaughtExceptions() {
-    runCatching { runTest { } }
+    val _ = runCatching { runTest { } }
   }
 }
