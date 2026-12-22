@@ -206,7 +206,7 @@ Every PR leaves CI green on its own. The new metrics workflow stays non-blocking
      @OptIn(ExperimentalAbiValidation::class)
      abiValidation {
        filters {
-         excluded {
+         exclude {
            annotatedWith.add("dev.kioba.anchor.InternalAnchorApi")
          }
        }
@@ -230,7 +230,7 @@ Every PR leaves CI green on its own. The new metrics workflow stays non-blocking
 
 **Verify**
 
-- Step 2 lists one JVM dump (under `api/desktop/` or `api/`) and one `*.klib.api` per module: six files in total.
+- Step 2 lists a desktop dump (`api/desktop/`), an Android dump (`api/android/`) and one `*.klib.api` per module: nine files in total.
 - `head -20 anchor/api/*.klib.api` shows a `Targets:` line naming `iosArm64` and `iosSimulatorArm64`.
 - `./gradlew checkKotlinAbi` exits 0, and `./gradlew build` exits 0.
 - `./gradlew :dokkaGenerate` exits 0.
@@ -239,7 +239,7 @@ Every PR leaves CI green on its own. The new metrics workflow stays non-blocking
 **Acceptance**: the dumps are committed; `check` includes `checkKotlinAbi`; the negative control failed then passed; `CLAUDE.md` documents the update command.
 
 **STOP if**:
-- `abiValidation` or `excluded` does not resolve under Kotlin 2.5.x. Report the KGP error; do not switch to the BCV plugin.
+- `abiValidation` or `exclude` does not resolve under Kotlin 2.5.x. Report the KGP error; do not switch to the BCV plugin.
 - The klib dump is missing the iOS targets on CI.
 - Step 3 does not fail.
 
@@ -355,6 +355,8 @@ Every PR leaves CI green on its own. The new metrics workflow stays non-blocking
 
 **Branch**: `perf/033d-benchmarks` · **Commit**: `🧪 Add JMH benchmarks for the anchor runtime hot paths`
 
+**Delivered note**: `check` depends on `compileBenchmarkKotlinDesktop`, not on the JMH jar. Building the jar in `check` added 2 to 3 min to `build and test`; compiling the Kotlin sources still stops benchmark rot, and the metrics workflow builds the jar.
+
 **Prevents**: nothing by itself. It provides the measurements E compares. Compiling the benchmarks in `check` prevents benchmark rot.
 
 **Files**: `gradle/libs.versions.toml`, root `build.gradle.kts`, `anchor/build.gradle.kts`, `anchor/src/desktopBenchmark/kotlin/dev/kioba/anchor/benchmark/*.kt` (create), `CLAUDE.md`, and possibly `convention-plugins/src/main/kotlin/dev.kioba.dokka.gradle.kts` (step 6).
@@ -406,7 +408,7 @@ Every PR leaves CI green on its own. The new metrics workflow stays non-blocking
    }
 
    tasks.named("check") {
-     dependsOn("desktopBenchmarkBenchmarkJar")
+     dependsOn("compileBenchmarkKotlinDesktop")
    }
    ```
 
@@ -1546,4 +1548,6 @@ EOF
 - **Plan 021 / releases**: before `cut release`, run the metrics workflow manually (dispatch defaults: base = latest tag, head = master) and read the drift report.
 - **A benchmark change** that changes its workload shows "benchmark sources changed" and can legitimately FAIL. Use the `perf-regression-accepted` label and explain in the PR.
 - **Adding a hot path** means adding a benchmark in `anchor/src/desktopBenchmark` in the same PR. It reports as `NEW` until it reaches master.
+- **PR #278 after B**: after B merges, PR #278 must run `./gradlew updateKotlinAbi` (its `@PublishedApi` `jobs` map type changes to `CancellableSlot`).
+- **Merge order**: A, B, C, H, D. Then rebase E with `git rebase --onto origin/master <old D head>` before merging it, where `<old D head>` is the D commit E last merged (`b51ac32` as of 2026-12-22). Do the same for F with the E head it last merged (`5333f1e`). #312 can merge at any time.
 - **Reviewer focus**: in E, check the required-check invariants (spec §4.5). In C, check that lockfiles are named `dependency-surface.lockfile`, not `gradle.lockfile`. In J, check that no file was renamed.

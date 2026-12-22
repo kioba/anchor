@@ -81,7 +81,7 @@ The verdicts are ADOPT, DEFER (revisit when the trigger occurs) and REJECT. "Fai
 | # | Candidate | Verdict | Failure it prevents (evidence) | Cost | PR |
 |---|---|---|---|---|---|
 | 1 | JVM microbenchmarks of the runtime hot paths (kotlinx-benchmark / JMH), base vs head in one workflow, with an allocation + time gate | **ADOPT** | Six unmeasured hot-path rewrites in one quarter (§1.1). Catches a 2× slowdown or any new per-operation allocation in `reduce` / `post` / `emit` / `cancellable` / startup. | About 10 min wall-clock, in parallel with the about 4 min "build and test", only on PRs that touch `anchor` runtime code. One source set; about 600 lines of scripts and tests. | D, E, G |
-| 2 | KGP built-in ABI validation: JVM `.api` dump + klib dump, `checkKotlinAbi` in `check` | **ADOPT** (this is plan 029 B0, GO 2026-09-29) | A binary break ships unnoticed: file renames change facade classes (spec 029 §1.3), and default arguments or `@PublishedApi` signatures shift. Intentional breaks such as #271 become visible diffs. | Six committed dump files, about 10 s in `check`, and one `./gradlew updateKotlinAbi` after an intended API change | B |
+| 2 | KGP built-in ABI validation: JVM `.api` dump + klib dump, `checkKotlinAbi` in `check` | **ADOPT** (this is plan 029 B0, GO 2026-09-29) | A binary break ships unnoticed: file renames change facade classes (spec 029 §1.3), and default arguments or `@PublishedApi` signatures shift. Intentional breaks such as #271 become visible diffs. | Nine committed dump files (desktop, android and klib per module), about 10 s in `check`, and one `./gradlew updateKotlinAbi` after an intended API change | B |
 | 2b | kotlinx binary-compatibility-validator plugin | REJECT | Same as 2. The plugin's README says it is in maintenance mode and new work goes into KGP's built-in validation. | n/a | n/a |
 | 3 | Dependency-surface lock: Gradle's built-in dependency locking of the published modules' runtime classpaths, STRICT, with a check in `check` | **ADOPT** | A dependency bump silently changes what consumers receive. #311 auto-merged a `kotlin-stdlib` 2.5.0 floor for all consumers; #267 did the same with lifecycle 2.11.0. | About 5 s in `check`. About once a month a consumer-facing bump fails until someone runs one command and commits the lockfiles, which takes such bumps out of auto-merge on purpose. | C |
 | 3b | dropbox `dependency-guard` plugin | REJECT | Same as 3, but the plugin has had no release since 0.5.0 (2024-02-05). It does not document KMP, is untested on Gradle 9, and would be one more third-party build plugin. Gradle's built-in locking does the same job. | n/a | n/a |
@@ -125,7 +125,7 @@ JMH alone (`me.champeau.jmh`) cannot add a source set to a Kotlin Multiplatform 
 - A separate `:benchmarks` module could only use the public API. Its only route to the runtime would be through `ContainerViewModel` on `Dispatchers.Default`, so every measurement would include cross-thread scheduling.
 - The custom compilation is not published, not part of the ABI dump, and not documented. PR D verifies all three.
 
-The benchmarks must be compiled in CI so they cannot rot. `check` depends on `:anchor:desktopBenchmarkBenchmarkJar`, which costs about 20 s. A PR that renames an internal must update the benchmark in the same PR.
+The benchmarks must be compiled in CI so they cannot rot. `check` depends on `:anchor:compileBenchmarkKotlinDesktop`, which compiles the benchmark sources without generating or packaging the JMH jar; the jar is built only by the metrics workflow. A PR that renames an internal must update the benchmark in the same PR.
 
 **Harness rules.**
 
@@ -284,13 +284,13 @@ Sizes are deterministic, so there is no noise analysis. The thresholds only deci
 
 These checks are deterministic, so they use committed baselines and run inside the existing required job:
 
-- **ABI (PR B)**: `kotlin { @OptIn(ExperimentalAbiValidation::class) abiValidation { filters { excluded { annotatedWith.add("dev.kioba.anchor.InternalAnchorApi") } } } }` in `dev.kioba.kmp-library`, which only the three published modules apply.
-  - Dumps: `<module>/api/**` (JVM `desktop` dump plus one klib dump), six files in total (029's pre-validation).
+- **ABI (PR B)**: `kotlin { @OptIn(ExperimentalAbiValidation::class) abiValidation { filters { exclude { annotatedWith.add("dev.kioba.anchor.InternalAnchorApi") } } } }` in `dev.kioba.kmp-library`, which only the three published modules apply.
+  - Dumps: `<module>/api/**`: a JVM `desktop` dump, an `android` dump and one klib dump per module, nine files in total.
   - `checkKotlinAbi` is wired into `check` by KGP.
   - Ubuntu compiles the iOS klibs, so the klib dump is produced on CI, not inferred.
   - The `InternalAnchorApi` filter matches nothing until plan 007 adds the annotation with `BINARY` retention, so it is pre-wired and harmless.
-  - The Android target has no separate dump: known gap, no Android-only public API today.
-  - The DSL is still `@ExperimentalAbiValidation` in the docs. The filter block is `excluded {}`; plan 029's draft said `exclude {}`.
+  - The Android target has its own dump under `<module>/api/android/`.
+  - The DSL is still `@ExperimentalAbiValidation` in the docs. The filter block is `exclude {}` in Kotlin 2.5.0.
 - **Dependency surface (PR C)**: convention plugin `dev.kioba.dependency-surface`, applied from `dev.kioba.publish`.
   - Activates Gradle dependency locking, `LockMode.STRICT`, on the configurations consumers receive: `desktopRuntimeClasspath`, the Android main runtime classpath, `iosArm64CompileKlibraries` and `iosSimulatorArm64CompileKlibraries`. The exact names are discovered in PR C.
   - The lock state lives in `<module>/dependency-surface.lockfile`, a **custom name on purpose**. Dependabot updates files named `gradle.lockfile` automatically (GA 2025-06-24), which would remove the human from consumer-facing bumps.
@@ -342,7 +342,7 @@ The contract section duplicates nothing that is enforced; the enforcement is in 
 
 | Check | Required | Gains |
 |---|---|---|
-| `build and test` (existing) | yes (already) | Line-comment guard (H), `checkKotlinAbi` (B), `checkDependencySurface` (C), benchmark jar compile (D), `spotlessCheck` (J). About +1 min in total. |
+| `build and test` (existing) | yes (already) | Line-comment guard (H), `checkKotlinAbi` (B), `checkDependencySurface` (C), benchmark source compile (D), `spotlessCheck` (J). About +1 min in total. |
 | `metrics gate` | yes, after G (maintainer adds it) | Benchmarks + sizes vs base |
 | `changelog` | yes, after I (maintainer adds it) | CHANGELOG discipline |
 | `actionlint`, `metrics: *` legs | no | n/a |
