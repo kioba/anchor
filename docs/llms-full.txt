@@ -205,6 +205,30 @@ subscriptions = {
 }
 ```
 
+### Errors in subscriptions
+
+An error inside `.anchor { }` is routed to `onDomainError` or `defect` for that event, and the chain keeps running.
+
+An error that escapes a chain anywhere else is routed once and ends that chain for the rest of the anchor's life. This covers an operator before or after `.anchor { }`, and an inner flow started by `flatMapLatest`. A chain that has ended is not restarted. Other chains keep running either way.
+
+A cancellation that does not come from cancelling the chain, such as a `withTimeout` that fires, counts as an error: inside `.anchor { }` or `anchorErrors()` it goes to `defect`. A `raise()` with no `onDomainError` configured goes to `defect` as a `DomainDefectException`. With no `defect`, either one ends the chain silently.
+
+A cancellation thrown inside a `flatMapLatest` inner flow that does not end with `anchorErrors()`, including a `raise()`, never reaches the chain: it ends only that inner flow, silently.
+
+A `defect` handler that throws is not invoked again with its own exception. The error is unhandled, so the chain ends.
+
+To keep a chain alive when an inner flow fails, end the inner flow with `anchorErrors()`. It routes the error the same way, completes only that inner flow, and lets the next event start a fresh one:
+
+```kotlin
+subscriptions = {
+    connect<MyEvent.Refresh> { events ->
+        events
+            .flatMapLatest { effect.fetchData().anchorErrors() }
+            .anchor(MyAnchor::showData)
+    }
+}
+```
+
 ---
 
 # Compose Integration
@@ -494,7 +518,7 @@ fun RememberAnchorScope.configAnchor(): ConfigAnchor =
 
 Sealed interfaces give you exhaustive `when` expressions — the compiler tells you if you add a new error variant and forget to handle it. The `onDomainError` lambda receives `ErrorScope<R, S>` as its receiver, which provides `reduce`, `effect`, `post`, and `emit` — but intentionally **not** `raise` or `orDie`. Error handlers are terminal; they cannot re-raise.
 
-Both handlers are optional. Omitting `onDomainError` means an unhandled `raise()` crashes the coroutine. Omitting `defect` lets unexpected exceptions propagate normally.
+Both handlers are optional. Without `onDomainError`, a `raise()` escalates to `defect` as a `DomainDefectException`, as `orDie()` would. An error that no handler takes ends the action, or the subscription, it came from. A `raise()` with neither handler, or a cancellation such as a `withTimeout` expiry with no `defect`, ends it silently. Any other exception from an action or `init` also reaches the platform's uncaught-exception handler, which crashes the app on Android and iOS.
 
 ---
 
@@ -583,6 +607,7 @@ suspend fun MyAnchor.processItem(id: Int) {
     `raise()` is for expected, recoverable errors (validation failures, network errors a retry might fix).
     `orDie()` is for unexpected failures that indicate a bug.
     The `defect` handler runs for `orDie()` calls **and** for any uncaught `Throwable` from your action.
+    That includes a `withTimeout` that expires (`TimeoutCancellationException`) and any other `CancellationException` that does not come from cancelling the action itself. Use `withTimeoutOrNull` to handle a timeout in place, and `return` rather than throw `CancellationException` to end an action early.
 
 ---
 

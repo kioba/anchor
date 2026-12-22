@@ -115,6 +115,7 @@ internal class AnchorRuntime<R, S, Err>(
           flow =
             handler.flow
               .catch { e ->
+                if (isHandledEscape(e)) throw e
                 safeExecute(this@AnchorRuntime, onDomainError, defect) {
                   throw e
                 }

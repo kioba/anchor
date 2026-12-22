@@ -9,6 +9,7 @@ import dev.kioba.anchor.viewmodel.ContainerViewModelFactory
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -61,6 +62,18 @@ class InitUnhandledFailureJvmTest {
       } finally {
         store.clear()
         Thread.setDefaultUncaughtExceptionHandler(previous)
+        discardCollectedUncaughtExceptions()
       }
     }
+
+  /**
+   * Once any `runTest` has run in this JVM, kotlinx-coroutines-test also records
+   * every uncaught coroutine exception raised outside a `runTest` and fails the
+   * next `runTest` with `UncaughtExceptionsBeforeTest`. The init failure above is
+   * uncaught on purpose, so an empty `runTest` takes it here instead of letting it
+   * fail whichever test class happens to run next.
+   */
+  private fun discardCollectedUncaughtExceptions() {
+    val _ = runCatching { runTest { } }
+  }
 }
