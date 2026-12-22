@@ -30,8 +30,7 @@ final class ViewModel<E, S>: ObservableObject where E: Effect, S: ViewState {
 
   init(factory: @escaping (any RememberAnchorScope) -> shared.Anchor<E, S, KotlinNothing>) {
     let container = AnchorContainerKt.createAnchor(
-      scope: { scope in factory(scope) as! shared.Anchor<any Effect, any ViewState, AnyObject> },
-      customKey: nil
+      scope: { scope in factory(scope) as! shared.Anchor<any Effect, any ViewState, AnyObject> }
     ) as! AnchorContainer<E, S>
     let localAnchor = container.anchor as! shared.Anchor<E, S, KotlinNothing>
 
@@ -41,7 +40,6 @@ final class ViewModel<E, S>: ObservableObject where E: Effect, S: ViewState {
     self.state = container.state
     self.signal = SwiftSignalProvider(signal: UnitSignal())
 
-    // Both collectors stop in container.clear(); capture self weakly so deinit can run.
     _ = container.collectState { [weak self] value in
       self?.state = value
     }

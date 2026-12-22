@@ -62,7 +62,6 @@ class AnchorContainerTest {
       repository.tryEmit(1)
       assertTrue(runMainLoopUntil { container.state.value == 1 })
 
-      // Holding the container is all it takes: a collection leaves the anchor running.
       GC.collect()
 
       assertSame(anchor, container.anchor)
@@ -90,7 +89,6 @@ class AnchorContainerTest {
       second.clear()
       assertTrue(runMainLoopUntil { otherRepository.subscriptionCount.value == 0 })
 
-      // Clearing one container leaves the other running.
       assertTrue(runMainLoopUntil { repository.subscriptionCount.value == 1 })
       repository.tryEmit(5)
       assertTrue(runMainLoopUntil { first.state.value == 5 })
@@ -101,7 +99,7 @@ class AnchorContainerTest {
   }
 
   @Test
-  fun `clear cancels the anchor's init and subscriptions`() {
+  fun `clear cancels a running init and keeps the subscriptions from starting`() {
     val initStarted = CompletableDeferred<Unit>()
     val initCancelled = CompletableDeferred<Unit>()
     val container =
@@ -115,11 +113,23 @@ class AnchorContainerTest {
           }
         }
       })
-    assertTrue(runMainLoopUntil { initStarted.isCompleted && repository.subscriptionCount.value == 1 })
+    assertTrue(runMainLoopUntil { initStarted.isCompleted })
+    assertEquals(0, repository.subscriptionCount.value, "subscriptions started before init returned")
 
     container.clear()
 
     assertTrue(runMainLoopUntil { initCancelled.isCompleted }, "init was not cancelled")
+    runMainLoopFor(100.milliseconds)
+    assertEquals(0, repository.subscriptionCount.value, "subscriptions started after clear()")
+  }
+
+  @Test
+  fun `clear cancels the anchor's subscriptions`() {
+    val container = createAnchor({ it.observing(repository) })
+    assertTrue(runMainLoopUntil { repository.subscriptionCount.value == 1 }, "the subscription never attached")
+
+    container.clear()
+
     assertTrue(
       runMainLoopUntil { repository.subscriptionCount.value == 0 },
       "the subscription still observes its source",
@@ -152,6 +162,24 @@ class AnchorContainerTest {
     runMainLoopFor(100.milliseconds)
     assertEquals(listOf(0, 1), states)
     assertEquals(listOf<Signal>(Ping), signals)
+  }
+
+  @Test
+  fun `a collector whose callback throws stops alone`() {
+    val container = createAnchor({ it.observing(emptyFlow()) })
+    try {
+      val states = mutableListOf<Int>()
+      container.collectState { if (it.value == 1) error("callback failure") }
+      container.collectState { states += it.value }
+      assertTrue(runMainLoopUntil { states == listOf(0) })
+
+      container.anchor.reduce { copy(value = 1) }
+      assertTrue(runMainLoopUntil { states == listOf(0, 1) })
+      container.anchor.reduce { copy(value = 2) }
+      assertTrue(runMainLoopUntil { states == listOf(0, 1, 2) }, "a failing collector stopped its sibling")
+    } finally {
+      container.clear()
+    }
   }
 
   @Test
@@ -215,7 +243,6 @@ class AnchorContainerTest {
     runMainLoopFor(100.milliseconds)
     GC.collect()
 
-    // The leak `clear()` exists for: the source still runs the anchor's subscription.
     assertNotNull(runtime.value)
     assertEquals(1, repository.subscriptionCount.value)
     repository.tryEmit(3)

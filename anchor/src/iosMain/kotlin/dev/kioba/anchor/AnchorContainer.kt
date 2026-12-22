@@ -92,18 +92,24 @@ public class AnchorContainer<E, S> internal constructor(
     store.clear()
   }
 
+  /**
+   * Collects [flow] on the main thread in a child of the ViewModel scope, so [clear] cancels it. Once the container
+   * is cleared the scope is cancelled and the collector never starts.
+   */
   private fun <T> collect(
     flow: Flow<T>,
     onEach: (T) -> Unit,
   ): NativeCancellable {
-    // A child of the ViewModel scope, so clear() cancels it; a no-op once cleared.
     val job = viewModel.viewModelScope.launch(Dispatchers.Main + containment) { flow.collect { onEach(it) } }
     return NativeCancellable { job.cancel() }
   }
 
   private companion object {
-    // Kotlin/Native aborts the process on an uncaught coroutine exception. A collector whose callback throws
-    // stops; the rest of the container is unaffected.
+    /**
+     * Ends a failed collector quietly. The ViewModel scope is supervised, so without a handler a collector whose
+     * callback throws reaches Kotlin/Native's default uncaught-exception path, which aborts the process. With it,
+     * only that collector stops; the rest of the container is unaffected.
+     */
     val containment = CoroutineExceptionHandler { _, _ -> }
   }
 }
@@ -111,22 +117,19 @@ public class AnchorContainer<E, S> internal constructor(
 /**
  * Creates an [Anchor] on iOS and returns the [AnchorContainer] that owns it.
  *
- * The anchor runs in its own ViewModel: its subscriptions start, then its `init` runs, as with `RememberAnchor` on
- * Android. It lives until [AnchorContainer.clear]. Each call creates a new, independent anchor; nothing is shared
- * or looked up between calls, so create one container per logical screen and hold it. The caller owns the container
- * and must call [AnchorContainer.clear] from its teardown.
+ * The anchor starts in its own ViewModel, as with `RememberAnchor` on Android: its `init` runs first, then its
+ * subscriptions start. It lives until [AnchorContainer.clear]. Each call creates a new, independent anchor; nothing
+ * is shared or looked up between calls, so create one container per logical screen and hold it. The caller owns the
+ * container and must call [AnchorContainer.clear] from its teardown.
  *
  * @param S The [ViewState] type.
  * @param E The [Effect] type.
  * @param scope Factory function that creates the [Anchor] instance.
- * @param customKey Optional key the anchor is stored under in the container's own store. Every container has its
- *   own store, so the key never shares an anchor between containers.
  * @return The [AnchorContainer] that owns the new anchor.
  */
 @Suppress("UNCHECKED_CAST")
 public fun <S, E> createAnchor(
   scope: (RememberAnchorScope) -> Anchor<E, S, *>,
-  customKey: String? = null,
 ): AnchorContainer<E, S>
   where
         E : Effect,
@@ -137,11 +140,7 @@ public fun <S, E> createAnchor(
     }
   val factory = containerViewModelFactory { scope(AnchorRuntimeScope) as AnchorRuntime<E, S, *> }
   val provider = ViewModelProvider.create(storeOwner, factory)
-  val viewModel =
-    when {
-      customKey != null -> provider[customKey, ContainerViewModel::class]
-      else -> provider[ContainerViewModel::class]
-    } as ContainerViewModel<E, S, *>
+  val viewModel = provider[ContainerViewModel::class] as ContainerViewModel<E, S, *>
 
   return AnchorContainer(storeOwner.viewModelStore, viewModel)
 }

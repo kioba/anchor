@@ -10,7 +10,7 @@ package dev.kioba.anchor
  * @param S The [ViewState] type.
  * @param E The [Effect] type.
  * @param scope Factory function that creates the [Anchor] instance.
- * @param customKey Optional key for Anchor storage.
+ * @param customKey Ignored. Every call has a store of its own, so a key never shared an anchor between calls.
  * @return The [Anchor] instance.
  */
 @Deprecated(
@@ -18,7 +18,7 @@ package dev.kioba.anchor
     "rememberAnchor neither retains nor disposes the anchor; every call " +
       "creates a runtime whose coroutines are never cancelled. Use createAnchor() " +
       "and call clear() from your view's teardown.",
-  replaceWith = ReplaceWith("createAnchor(scope, customKey)"),
+  replaceWith = ReplaceWith("createAnchor(scope)"),
 )
 public fun <S, E> rememberAnchor(
   scope: (RememberAnchorScope) -> Anchor<E, S, *>,
@@ -27,7 +27,7 @@ public fun <S, E> rememberAnchor(
   where
         E : Effect,
         S : ViewState =
-  createAnchor(scope, customKey).anchor
+  createAnchor(scope).anchor
 
 /**
  * Convenience extension to get a [NativeStateFlow] wrapper for the view state.
