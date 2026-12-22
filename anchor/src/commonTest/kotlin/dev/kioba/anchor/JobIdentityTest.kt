@@ -4,7 +4,7 @@ import dev.kioba.anchor.internal.AnchorRuntime
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -16,7 +16,7 @@ import kotlin.test.assertTrue
 class JobIdentityTest {
   @Test
   fun `verify job identity - does coroutineContext Job match launched job`() =
-    runBlocking {
+    runTest {
       var launchedJob: Job? = null
       var contextJob: Job? = null
       var identityMatches: Boolean? = null
@@ -31,7 +31,6 @@ class JobIdentityTest {
       launchedJob = job
       job.join()
 
-      // Print for debugging
       println("Launched job: $launchedJob")
       println("Context job: $contextJob")
       println("Identity matches: $identityMatches")
@@ -39,7 +38,6 @@ class JobIdentityTest {
       assertNotNull(contextJob, "Context job should not be null")
       assertNotNull(launchedJob, "Launched job should not be null")
 
-      // This assertion will tell us if the identity comparison works
       assertTrue(
         identityMatches ?: false,
         "coroutineContext[Job] should match the Job returned by launch. " +
@@ -47,9 +45,13 @@ class JobIdentityTest {
       )
     }
 
+  /**
+   * A finished job removes its own entry: if its cleanup did not recognise the
+   * entry as its own, the map would keep one entry after the call returns.
+   */
   @Test
   fun `verify cleanup identity check in cancellable pattern`() =
-    runBlocking {
+    runTest {
       val anchor =
         AnchorRuntime<EmptyEffect, TestState, Nothing>(
           initialState = { TestState(value = 0) },
@@ -58,16 +60,10 @@ class JobIdentityTest {
           subscriptions = null,
         )
 
-      // Execute a job
       anchor.cancellable("test") {
         delay(10)
       }
 
-      // Wait for cleanup to happen
-      delay(100)
-
-      // If the identity check is broken, jobs.size would be 1
-      // If it works correctly, jobs.size should be 0
       println("Jobs map size after cleanup: ${anchor.jobs.size}")
       println("Jobs map contents: ${anchor.jobs}")
 
