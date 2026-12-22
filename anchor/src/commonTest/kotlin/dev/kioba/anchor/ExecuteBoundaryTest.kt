@@ -31,8 +31,6 @@ class ExecuteBoundaryTest {
       defect = defect,
     )
 
-  // -- execute {} path --
-
   @Test
   fun `raise in execute routes to onDomainError`(): Unit =
     runBlocking {
@@ -169,8 +167,6 @@ class ExecuteBoundaryTest {
       }
     }
 
-  // -- init {} path --
-
   @Test
   fun `raise in init routes to onDomainError`(): Unit =
     runBlocking {
@@ -226,8 +222,6 @@ class ExecuteBoundaryTest {
       assertEquals("init boom", capturedDefects.first().message)
     }
 
-  // -- subscription flow .catch path --
-
   @Test
   fun `RaisedException in subscription flow routes to onDomainError via catch`(): Unit =
     runBlocking {
@@ -271,8 +265,6 @@ class ExecuteBoundaryTest {
       assertEquals(1, capturedDefects.size)
       assertIs<DomainDefectException>(capturedDefects.first())
     }
-
-  // -- subscribe {} setup path --
 
   @Test
   fun `raise in subscriptions setup routes to onDomainError`(): Unit =
@@ -328,8 +320,6 @@ class ExecuteBoundaryTest {
       assertIs<IllegalStateException>(capturedDefects.first())
       assertEquals("subscriptions boom", capturedDefects.first().message)
     }
-
-  // -- cross-cutting guarantees --
 
   @Test
   fun `RaisedException never reaches defect handler`(): Unit =
