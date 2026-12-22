@@ -11,8 +11,11 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import dev.kioba.anchor.Signal
 import dev.kioba.anchor.SignalProvider
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * CompositionLocal providing the stream of signals from the current Anchor.
@@ -28,15 +31,20 @@ internal val LocalSignals: ProvidableCompositionLocal<Flow<SignalProvider>> =
  * type [T]. Signals of other types are skipped.
  *
  * Delivery:
- * - Every signal is handled, in the order it was posted. A burst of signals is not conflated to the latest one.
+ * - Every signal of type [T] is handled, in the order it was posted. A burst of signals is not conflated to the
+ *   latest one.
  * - Signals are handled one at a time. While [block] suspends (for example on `showSnackbar`), later signals
  *   wait in the Anchor's signal buffer instead of cancelling it. The buffer holds 64 signals; once it is full,
  *   `post` suspends until the handler catches up.
+ * - Each [HandleSignal] collects on its own and sees every signal, so two handlers for the same type both
+ *   run. The buffer is shared: the slowest handler of the Anchor decides when `post` suspends.
  * - Collection runs while the [LocalLifecycleOwner]'s lifecycle is at least [Lifecycle.State.STARTED]. When it
  *   falls below STARTED, collection stops, and a [block] that is still running is cancelled and not run again.
  *   Collection starts again when the lifecycle is back at STARTED. It also stops when [HandleSignal] leaves the
  *   composition.
  * - The latest [block] is used for every signal. Passing a new lambda does not restart collection.
+ * - A [CancellationException] that [block] throws on its own, for example a timeout from `withTimeout`, ends the
+ *   handling of that signal only. Later signals are still handled.
  *
  * Known limitation: a signal reaches only the handlers that are collecting when it is posted. A signal posted
  * while no handler is collecting is dropped, not buffered: for example from `init` before the first composition
@@ -61,14 +69,16 @@ public inline fun <reified T : Signal> HandleSignal(
   val signals = LocalSignals.current
   val update = rememberUpdatedState(block)
   val lifecycleOwner = LocalLifecycleOwner.current
-  // Collect the stream directly. Reducing it to a latest-value State would conflate bursts, and keying the
-  // effect on that value would cancel a running handler whenever the next signal arrives.
   LaunchedEffect(signals, lifecycleOwner) {
     lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
       signals.collect { provider ->
         val signal = provider.provide()
         if (signal is T) {
-          update.value(signal)
+          try {
+            update.value(signal)
+          } catch (cancelled: CancellationException) {
+            currentCoroutineContext().ensureActive()
+          }
         }
       }
     }

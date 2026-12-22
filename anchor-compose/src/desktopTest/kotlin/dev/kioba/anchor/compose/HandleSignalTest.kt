@@ -2,18 +2,23 @@ package dev.kioba.anchor.compose
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.lifecycle.Lifecycle
 import dev.kioba.anchor.SignalProvider
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onSubscription
+import kotlinx.coroutines.withTimeout
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
@@ -27,18 +32,42 @@ private suspend fun TestAnchor.postThenComplete(
   done.complete(Unit)
 }
 
+/** Posts [count] toasts numbered from 1, adding one to [posted] after each `post` returns. */
+private suspend fun TestAnchor.postCounted(
+  count: Int,
+  posted: AtomicInteger,
+) {
+  repeat(count) { index ->
+    post { TestSignal.Toast(index + 1) }
+    posted.incrementAndGet()
+  }
+}
+
+/** The runtime's signal buffer: `MutableSharedFlow(extraBufferCapacity = 64)` in `AnchorRuntime`. */
+private const val SIGNAL_BUFFER = 64
+
 /**
  * Counts the collectors attached to the anchor's signal stream, so a test can wait for a
  * HandleSignal to attach (or detach) before posting. Install it with [CountSubscribers].
  */
 private class SignalSubscribers {
   private val attached = AtomicInteger(0)
+  private val attachments = AtomicInteger(0)
 
+  /** Collectors attached right now. */
   val count: Int
     get() = attached.get()
 
-  // onSubscription runs once the upstream subscription is registered, so a signal posted after
-  // count goes up reaches the collector. The decrement runs after the upstream slot is freed.
+  /** Collectors ever attached, so a restarted collection shows up even if it re-attached at once. */
+  val total: Int
+    get() = attachments.get()
+
+  /**
+   * Counts the collectors of [signals].
+   *
+   * `onSubscription` runs once the upstream subscription is registered, so a signal posted after
+   * [count] goes up reaches the collector. The decrement runs after the upstream slot is freed.
+   */
   fun wrap(signals: Flow<SignalProvider>): Flow<SignalProvider> =
     flow {
       var subscribed = false
@@ -47,6 +76,7 @@ private class SignalSubscribers {
           (signals as SharedFlow<SignalProvider>).onSubscription {
             subscribed = true
             attached.incrementAndGet()
+            attachments.incrementAndGet()
           },
         )
       } finally {
@@ -107,7 +137,6 @@ class HandleSignalTest {
       val subscribers = SignalSubscribers()
       val started = CopyOnWriteArrayList<Int>()
       val completed = CopyOnWriteArrayList<Int>()
-      // Holds the first handler mid-flight until the second signal has been posted.
       val release = CompletableDeferred<Unit>()
       lateinit var post: (TestSignal, CompletableDeferred<Unit>) -> Unit
       setContent {
@@ -127,7 +156,6 @@ class HandleSignalTest {
       postAndAwait(post, TestSignal.Toast(1))
       waitUntil(conditionDescription = "first handler started", timeoutMillis = 5_000) { 1 in started }
       postAndAwait(post, TestSignal.Toast(2))
-      // Give a restartable effect the frames it needs to react to the second signal.
       drainUiThread()
       release.complete(Unit)
 
@@ -164,6 +192,10 @@ class HandleSignalTest {
       assertEquals(listOf(TestSignal.Other), others.toList())
     }
 
+  /**
+   * Toast(2) is posted while no collector is attached. The signal stream has no replay, so it is
+   * dropped, not delivered on restart. Plan 024 (#266) changes the expected result to `[1, 2, 3]`.
+   */
   @Test
   fun `collection stops below STARTED and resumes on restart`() =
     runComposeUiTest {
@@ -192,8 +224,109 @@ class HandleSignalTest {
       postAndAwait(post, TestSignal.Toast(3))
       waitUntil(conditionDescription = "Toast(3) handled", timeoutMillis = 5_000) { 3 in received }
       drainUiThread()
-      // Toast(2) was posted while no collector was attached. The signal stream has no replay, so it
-      // is dropped, not delivered on restart (plan 024 / #266 changes this to [1, 2, 3]).
       assertEquals(listOf(1, 3), received.toList())
+    }
+
+  /**
+   * The handler holds the first signal, so the buffer fills: the first signal is taken, 64 more
+   * wait, and the next `post` suspends. Nothing is dropped, and every signal arrives in order
+   * once the handler moves on.
+   */
+  @Test
+  fun `a full buffer suspends post and loses no signal`() =
+    runComposeUiTest {
+      val subscribers = SignalSubscribers()
+      val received = CopyOnWriteArrayList<Int>()
+      val release = CompletableDeferred<Unit>()
+      val posted = AtomicInteger(0)
+      val total = SIGNAL_BUFFER * 2
+      lateinit var post: (Int, AtomicInteger) -> Unit
+      setContent {
+        RememberAnchor(scope = { testAnchor() }, customKey = "overflow") {
+          CountSubscribers(subscribers) {
+            HandleSignal<TestSignal.Toast> {
+              if (it.n == 1) release.await()
+              received += it.n
+            }
+            post = anchor(TestAnchor::postCounted)
+          }
+        }
+      }
+      waitUntil(conditionDescription = "collector attached", timeoutMillis = 5_000) { subscribers.count == 1 }
+
+      post(total, posted)
+      waitUntil(conditionDescription = "buffer filled", timeoutMillis = 5_000) { posted.get() >= SIGNAL_BUFFER + 1 }
+      Thread.sleep(200)
+      drainUiThread()
+      assertEquals(SIGNAL_BUFFER + 1, posted.get())
+      assertEquals(emptyList<Int>(), received.toList())
+
+      release.complete(Unit)
+      waitUntil(conditionDescription = "every signal handled", timeoutMillis = 5_000) { received.size == total }
+      drainUiThread()
+      assertEquals((1..total).toList(), received.toList())
+      assertEquals(total, posted.get())
+    }
+
+  @Test
+  fun `a handler that times out does not stop later signals`() =
+    runComposeUiTest {
+      val subscribers = SignalSubscribers()
+      val completed = CopyOnWriteArrayList<Int>()
+      val timedOut = CopyOnWriteArrayList<Int>()
+      lateinit var post: (TestSignal, CompletableDeferred<Unit>) -> Unit
+      setContent {
+        RememberAnchor(scope = { testAnchor() }, customKey = "handler-timeout") {
+          CountSubscribers(subscribers) {
+            HandleSignal<TestSignal.Toast> {
+              if (it.n == 1) {
+                timedOut += it.n
+                withTimeout(10) { awaitCancellation() }
+              }
+              completed += it.n
+            }
+            post = anchor(TestAnchor::postThenComplete)
+          }
+        }
+      }
+      waitUntil(conditionDescription = "collector attached", timeoutMillis = 5_000) { subscribers.count == 1 }
+
+      postAndAwait(post, TestSignal.Toast(1))
+      waitUntil(conditionDescription = "first handler started", timeoutMillis = 5_000) { 1 in timedOut }
+      postAndAwait(post, TestSignal.Toast(2))
+      waitUntil(conditionDescription = "Toast(2) handled", timeoutMillis = 5_000) { 2 in completed }
+      drainUiThread()
+      assertEquals(listOf(2), completed.toList())
+      assertEquals(1, subscribers.count)
+      assertEquals(1, subscribers.total)
+    }
+
+  @Test
+  fun `a new handler lambda is used without restarting collection`() =
+    runComposeUiTest {
+      val subscribers = SignalSubscribers()
+      val received = CopyOnWriteArrayList<String>()
+      var prefix by mutableStateOf("a")
+      lateinit var post: (TestSignal, CompletableDeferred<Unit>) -> Unit
+      setContent {
+        RememberAnchor(scope = { testAnchor() }, customKey = "new-lambda") {
+          CountSubscribers(subscribers) {
+            val current = prefix
+            HandleSignal<TestSignal.Toast> { received += "$current${it.n}" }
+            post = anchor(TestAnchor::postThenComplete)
+          }
+        }
+      }
+      waitUntil(conditionDescription = "collector attached", timeoutMillis = 5_000) { subscribers.count == 1 }
+      postAndAwait(post, TestSignal.Toast(1))
+      waitUntil(conditionDescription = "Toast(1) handled", timeoutMillis = 5_000) { received.size == 1 }
+
+      runOnUiThread { prefix = "b" }
+      waitForIdle()
+      postAndAwait(post, TestSignal.Toast(2))
+      waitUntil(conditionDescription = "Toast(2) handled", timeoutMillis = 5_000) { received.size == 2 }
+      drainUiThread()
+      assertEquals(listOf("a1", "b2"), received.toList())
+      assertEquals(1, subscribers.total)
     }
 }
