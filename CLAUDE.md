@@ -87,6 +87,9 @@ See https://gitmoji.dev for the full list.
 
 # Run all checks (tests + lint)
 ./gradlew check
+
+# Dependencies consumers receive: locked in <module>/dependency-surface.lockfile, checked by `check`
+./gradlew checkDependencySurface --write-locks   # accept a change; commit the lockfiles + a CHANGELOG entry
 ```
 
 ### Publishing
