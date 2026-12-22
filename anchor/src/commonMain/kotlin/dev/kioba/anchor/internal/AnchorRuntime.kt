@@ -18,6 +18,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ClosedSendChannelException
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -28,6 +29,7 @@ import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -65,15 +67,16 @@ internal class AnchorRuntime<R, S, Err>(
   private val events: Channel<Event> = Channel(EVENT_BUFFER_CAPACITY)
 
   /**
-   * Map storing the latest cancellable job and its completion chain, keyed by identifier.
-   * Access is guarded by [jobsMutex] to prevent race conditions.
+   * The [cancellable] state of each key that has an unfinished call. Guarded
+   * by [jobsMutex].
    */
   @PublishedApi
-  internal val jobs: MutableMap<Any, KeyedJob> = mutableMapOf()
+  internal val jobs: MutableMap<Any, CancellableSlot> = mutableMapOf()
 
   /**
-   * Mutex protecting access to the [jobs] map to ensure thread-safe
-   * job cancellation and prevent race conditions.
+   * Guards [jobs]. It is held only for non-suspending bookkeeping, never
+   * across a join, so a slow job on one key cannot delay [cancellable] on
+   * another key.
    */
   private val jobsMutex = Mutex()
 
@@ -192,22 +195,26 @@ internal class AnchorRuntime<R, S, Err>(
    * useful for debouncing operations like search queries where only the latest request
    * should run.
    *
-   * Thread-safe: A mutex guards the jobs map, but it is never held across a join. Only
-   * non-suspending bookkeeping (map updates, `cancel()`, `launch`) runs under it, so a
-   * slow or non-cooperative operation on one key never delays an unrelated key. Each
-   * entry carries a `done` job that completes only after its own job and every
-   * predecessor for the same key have completed, so at most one block per key runs at
-   * a time, even when a waiting caller is cancelled.
+   * Each key keeps two jobs in its [CancellableSlot]: the newest call's job, which the
+   * next call cancels, and the job whose block is running or still finishing after its
+   * cancellation, which the next call waits for. A job waits for that running job, then
+   * takes over the running place under [jobsMutex], but only if it is still active. A
+   * call that was superseded while it waited is cancelled by then, so it never runs its
+   * block and nobody has to wait for it. At most one block per key runs at a time, even
+   * when a waiting caller is cancelled, and every call only touches its own key's slot.
    *
-   * Memory-safe: A job removes its own entry when it finishes, using identity comparison
-   * so it never removes a newer job that may have replaced it. An entry that cannot be
-   * removed yet (its predecessor chain is still running, or it was cancelled before it
-   * started) is purged on the next `cancellable` call.
+   * [jobsMutex] is held only for that bookkeeping, never across a join, so a slow or
+   * non-cooperative job on one key never delays a call on another key.
    *
-   * The new job is registered under the lock but awaited outside it: the job's own cleanup takes the same lock, and
-   * other keys must not wait for it.
-   * A [RaisedException] thrown by [block] is rethrown after the job is joined: the failed job's cancellation makes
-   * `join()` complete normally, but the domain error must still reach the caller.
+   * Memory-safe: the caller releases its job's place when the call ends, however it
+   * ends, and the slot is removed once it holds no job. The release runs in the caller
+   * and not in the job, because a job cancelled before it starts never runs its own
+   * code. It is non-cancellable, so a caller cancelled while it waits for the lock
+   * still releases.
+   *
+   * A [RaisedException] thrown by [block] is rethrown after the job is joined: it is a
+   * cancellation, so `join()` completes normally, but the domain error must still reach
+   * the caller.
    *
    * @param key Identifier for this cancellable operation. Operations with the same
    *        key will cancel each other.
@@ -218,46 +225,54 @@ internal class AnchorRuntime<R, S, Err>(
     key: Any,
     block: suspend Anchor<R, S, Err>.() -> Unit,
   ) {
-    coroutineScope {
-      var raised: RaisedException? = null
-
-      val jobToWait =
-        jobsMutex.withLock {
-          jobs.entries.removeAll { it.value.done.isCompleted }
-          val previous = jobs[key]
-          previous?.job?.cancel()
-
-          val newJob =
+    var job: Job? = null
+    var raised: RaisedException? = null
+    try {
+      coroutineScope {
+        val launched =
+          jobsMutex.withLock {
+            val slot = jobs.getOrPut(key) { CancellableSlot() }
+            slot.latest?.cancel()
+            val previous = slot.running?.also { it.cancel() }
             launch {
-              val self = coroutineContext[Job]
+              previous?.join()
+              jobsMutex.withLock {
+                ensureActive()
+                slot.running = coroutineContext.job
+              }
               try {
-                previous?.done?.join()
                 block()
               } catch (e: RaisedException) {
                 raised = e
                 throw e
-              } finally {
-                withContext(NonCancellable) {
-                  jobsMutex.withLock {
-                    val predecessorDone = previous?.done?.isCompleted ?: true
-                    if (jobs[key]?.job === self && predecessorDone) jobs.remove(key)
-                  }
-                }
               }
-            }
-          val done = Job()
-          newJob.invokeOnCompletion {
-            val prevDone = previous?.done
-            if (prevDone == null) done.complete() else prevDone.invokeOnCompletion { done.complete() }
+            }.also { slot.latest = it }
           }
-          jobs[key] = KeyedJob(newJob, done)
-          newJob
+        job = launched
+        launched.join()
+      }
+    } finally {
+      job?.let { finished ->
+        withContext(NonCancellable) {
+          jobsMutex.withLock { release(key, finished) }
         }
-
-      jobToWait.join()
-
-      raised?.let { throw it }
+      }
     }
+    raised?.let { throw it }
+  }
+
+  /**
+   * Clears [job] from [key]'s slot, and removes the slot once it holds no job.
+   * Call with [jobsMutex] held.
+   */
+  private fun release(
+    key: Any,
+    job: Job,
+  ) {
+    val slot = jobs[key] ?: return
+    if (slot.latest === job) slot.latest = null
+    if (slot.running === job) slot.running = null
+    if (slot.latest == null && slot.running == null) jobs.remove(key)
   }
 
   override suspend fun post(
@@ -279,11 +294,17 @@ internal class AnchorRuntime<R, S, Err>(
 }
 
 /**
- * A `cancellable` [job] paired with its [done] marker, which completes only after [job]
- * and every earlier job for the same key have completed.
+ * The [AnchorRuntime.cancellable] state of one key. Read and written only
+ * under the runtime's jobs mutex.
  */
 @PublishedApi
-internal class KeyedJob(
-  val job: Job,
-  val done: Job,
-)
+internal class CancellableSlot {
+  /** The newest call's job. The next call for the key cancels it. */
+  var latest: Job? = null
+
+  /**
+   * The job whose block is running, or still finishing after it was
+   * cancelled. The next call for the key waits for it.
+   */
+  var running: Job? = null
+}

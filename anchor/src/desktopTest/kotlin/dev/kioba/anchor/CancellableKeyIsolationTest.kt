@@ -2,19 +2,27 @@ package dev.kioba.anchor
 
 import dev.kioba.anchor.internal.AnchorRuntime
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
@@ -229,5 +237,46 @@ class CancellableKeyIsolationTest {
       c.join()
       a.join()
       assertEquals(1, maxSeen.get(), "two blocks for key k ran at the same time")
+    }
+
+  @Test
+  fun `many cancelled waiters behind a stuck block do not wedge the key`() =
+    runBlocking {
+      val anchor = runtime()
+      val smallStack =
+        Executors
+          .newSingleThreadExecutor { task -> Thread(null, task, "small-stack", 256L * 1024) }
+          .asCoroutineDispatcher()
+      val callers = CoroutineScope(Job())
+      try {
+        val started = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val stuck =
+          callers.launch(smallStack) {
+            anchor.cancellable("k") {
+              withContext(NonCancellable) {
+                started.complete(Unit)
+                release.await()
+              }
+            }
+          }
+        started.await()
+        val waiters = (1..5_000).map { callers.launch(Dispatchers.Default) { anchor.cancellable("k") { } } }
+        while (waiters.count { it.isCompleted } < waiters.size - 1) delay(10)
+
+        release.complete(Unit)
+        val finished =
+          withTimeoutOrNull(10_000) {
+            stuck.join()
+            waiters.joinAll()
+            anchor.cancellable("k") { }
+          }
+
+        assertNotNull(finished, "key k wedged after its stuck block finished")
+        assertTrue(anchor.jobs.isEmpty(), "stale entries left in jobs map: ${anchor.jobs.keys}")
+      } finally {
+        callers.cancel()
+        smallStack.close()
+      }
     }
 }
