@@ -3,8 +3,13 @@
  *
  * Applied through `dev.kioba.publish`, so every published module takes part in
  * the aggregated API reference that the root project builds with
- * `./gradlew :dokkaGenerate`. The root `build.gradle.kts` lists the modules to
- * aggregate; keep that list in sync when a module gains or loses published status.
+ * `./gradlew :dokkaGenerate` into `build/dokka/html`. The root `build.gradle.kts`
+ * lists the modules to aggregate; keep that list in sync when a module gains or
+ * loses published status.
+ *
+ * Packages matching `*.internal` are suppressed: their public declarations exist
+ * only so public inline functions can call them and are not part of the supported
+ * API. Source links point at `master` on GitHub.
  */
 plugins {
   id("org.jetbrains.dokka")
@@ -12,8 +17,6 @@ plugins {
 
 dokka {
   dokkaSourceSets.configureEach {
-    // Public declarations in `*.internal` packages exist only so public inline
-    // functions can call them. They are not part of the supported API.
     perPackageOption {
       matchingRegex.set(""".*\.internal(\..*)?""")
       suppress.set(true)

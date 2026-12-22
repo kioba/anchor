@@ -2,6 +2,14 @@ import com.vanniktech.maven.publish.JavadocJar
 import com.vanniktech.maven.publish.KotlinMultiplatform
 import com.vanniktech.maven.publish.SourcesJar
 
+/**
+ * Maven Central / GitHub Packages publishing for a library module.
+ *
+ * Also applies `dev.kioba.dokka`. The Kotlin Multiplatform platform is pinned to an
+ * empty `-javadoc.jar`: with Dokka applied, the publish plugin would otherwise switch
+ * the javadoc jar to Dokka output and run Dokka on every publish. The HTML API
+ * reference ships with the docs site instead.
+ */
 plugins {
     id("com.vanniktech.maven.publish")
     id("dev.kioba.dokka")
@@ -15,9 +23,6 @@ val githubPackagesPassword = System.getenv("ORG_GRADLE_PROJECT_githubPackagesPas
     ?: ""
 
 mavenPublishing {
-    // With Dokka applied, the publish plugin would otherwise switch the -javadoc.jar
-    // to Dokka output and run Dokka on every publish. Keep the published artifacts
-    // unchanged (empty javadoc jar); the HTML reference ships with the docs site.
     plugins.withId("org.jetbrains.kotlin.multiplatform") {
         configure(
             KotlinMultiplatform(
