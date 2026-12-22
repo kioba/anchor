@@ -1,0 +1,210 @@
+public abstract interface annotation class dev/kioba/anchor/test/AnchorTestDsl : java/lang/annotation/Annotation {
+}
+
+public final class dev/kioba/anchor/test/scopes/AnchorSequenceTestScope {
+	public fun <init> (Lkotlin/jvm/functions/Function1;)V
+	public final fun getAnchorFactory ()Lkotlin/jvm/functions/Function1;
+	public final fun getOuterGiven ()Ldev/kioba/anchor/test/scopes/GivenScopeImpl;
+	public final fun getSteps ()Ljava/util/List;
+	public final fun given (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public final fun step (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun step$default (Ldev/kioba/anchor/test/scopes/AnchorSequenceTestScope;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+}
+
+public final class dev/kioba/anchor/test/scopes/AnchorStepScope {
+	public fun <init> ()V
+	public final fun getBuiltStep ()Ldev/kioba/anchor/test/scopes/SequenceStep;
+	public final fun getPendingAction ()Lkotlin/jvm/functions/Function2;
+	public final fun getStepGiven ()Ldev/kioba/anchor/test/scopes/GivenScopeImpl;
+	public final fun given (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public final fun on (Ljava/lang/String;Lkotlin/jvm/functions/Function2;)V
+	public final fun setBuiltStep (Ldev/kioba/anchor/test/scopes/SequenceStep;)V
+	public final fun setPendingAction (Lkotlin/jvm/functions/Function2;)V
+	public final fun verify (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+}
+
+public final class dev/kioba/anchor/test/scopes/AnchorTestRuntime : dev/kioba/anchor/Anchor {
+	public fun <init> (Ldev/kioba/anchor/Effect;Ldev/kioba/anchor/ViewState;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;)V
+	public synthetic fun <init> (Ldev/kioba/anchor/Effect;Ldev/kioba/anchor/ViewState;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun cancellable (Ljava/lang/Object;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun effect (Lkotlin/coroutines/CoroutineContext;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun emit (Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getCapturedDefect ()Ljava/lang/Throwable;
+	public final fun getCapturedDomainError ()Ljava/lang/Object;
+	public final fun getDefect ()Lkotlin/jvm/functions/Function3;
+	public final fun getEffectCallPositions ()Ljava/util/List;
+	public final fun getEffectScope ()Ldev/kioba/anchor/Effect;
+	public final fun getInitState ()Ldev/kioba/anchor/ViewState;
+	public final fun getOnDomainError ()Lkotlin/jvm/functions/Function3;
+	public fun getState ()Ldev/kioba/anchor/ViewState;
+	public final fun getVerifyActions ()Ljava/util/List;
+	public fun orDie (Ljava/lang/Object;)Ljava/lang/Void;
+	public fun post (Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun raise (Ljava/lang/Object;)Ljava/lang/Void;
+	public fun reduce (Lkotlin/jvm/functions/Function1;)V
+	public final fun setCapturedDefect (Ljava/lang/Throwable;)V
+	public final fun setCapturedDomainError (Ljava/lang/Object;)V
+}
+
+public final class dev/kioba/anchor/test/scopes/AnchorTestScope {
+	public fun <init> (Lkotlin/jvm/functions/Function1;)V
+	public final fun getAnchorFactory ()Lkotlin/jvm/functions/Function1;
+	public final fun getGivenScope ()Ldev/kioba/anchor/test/scopes/GivenScopeImpl;
+	public final fun getPendingAction ()Lkotlin/jvm/functions/Function2;
+	public final fun getPendingVerify ()Ldev/kioba/anchor/test/scopes/VerifyScopeImpl;
+	public final fun given (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public final fun on (Ljava/lang/String;Lkotlin/jvm/functions/Function2;)V
+	public final fun setPendingAction (Lkotlin/jvm/functions/Function2;)V
+	public final fun setPendingVerify (Ldev/kioba/anchor/test/scopes/VerifyScopeImpl;)V
+	public final fun verify (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+}
+
+public final class dev/kioba/anchor/test/scopes/AnchorTestScopeKt {
+	public static final fun assertHandlers (Ldev/kioba/anchor/test/scopes/AnchorTestRuntime;Ljava/lang/Object;Ljava/lang/Throwable;)V
+}
+
+public final class dev/kioba/anchor/test/scopes/EffectAction : dev/kioba/anchor/test/scopes/VerifyAction {
+	public fun <init> (Lkotlin/jvm/functions/Function1;)V
+	public final fun component1 ()Lkotlin/jvm/functions/Function1;
+	public final fun copy (Lkotlin/jvm/functions/Function1;)Ldev/kioba/anchor/test/scopes/EffectAction;
+	public static synthetic fun copy$default (Ldev/kioba/anchor/test/scopes/EffectAction;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/kioba/anchor/test/scopes/EffectAction;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEffect ()Lkotlin/jvm/functions/Function1;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kioba/anchor/test/scopes/EffectCallCursor {
+	public fun <init> (Ljava/util/List;)V
+	public final fun consume (I)V
+}
+
+public final class dev/kioba/anchor/test/scopes/EventAction : dev/kioba/anchor/test/scopes/VerifyAction {
+	public fun <init> (Lkotlin/jvm/functions/Function0;)V
+	public final fun component1 ()Lkotlin/jvm/functions/Function0;
+	public final fun copy (Lkotlin/jvm/functions/Function0;)Ldev/kioba/anchor/test/scopes/EventAction;
+	public static synthetic fun copy$default (Ldev/kioba/anchor/test/scopes/EventAction;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ldev/kioba/anchor/test/scopes/EventAction;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEvent ()Lkotlin/jvm/functions/Function0;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/kioba/anchor/test/scopes/GivenScope {
+	public abstract fun defect (Lkotlin/jvm/functions/Function3;)V
+	public abstract fun effect (Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun effectScope (Lkotlin/jvm/functions/Function0;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun initialState (Lkotlin/jvm/functions/Function0;)V
+	public abstract fun onDomainError (Lkotlin/jvm/functions/Function3;)V
+}
+
+public final class dev/kioba/anchor/test/scopes/GivenScopeImpl : dev/kioba/anchor/test/scopes/GivenScope, dev/kioba/anchor/test/scopes/StepGivenScope {
+	public fun <init> ()V
+	public fun defect (Lkotlin/jvm/functions/Function3;)V
+	public fun effect (Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun effectScope (Lkotlin/jvm/functions/Function0;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getDefect ()Lkotlin/jvm/functions/Function3;
+	public final fun getEffectScope ()Ldev/kioba/anchor/Effect;
+	public final fun getEffects ()Ljava/util/List;
+	public final fun getInitState ()Ldev/kioba/anchor/ViewState;
+	public final fun getOnDomainError ()Lkotlin/jvm/functions/Function3;
+	public fun initialState (Lkotlin/jvm/functions/Function0;)V
+	public fun onDomainError (Lkotlin/jvm/functions/Function3;)V
+	public final fun setDefect (Lkotlin/jvm/functions/Function3;)V
+	public final fun setEffectScope (Ldev/kioba/anchor/Effect;)V
+	public final fun setInitState (Ldev/kioba/anchor/ViewState;)V
+	public final fun setOnDomainError (Lkotlin/jvm/functions/Function3;)V
+}
+
+public final class dev/kioba/anchor/test/scopes/OrDieAction : dev/kioba/anchor/test/scopes/VerifyAction {
+	public fun <init> (Ljava/lang/Object;)V
+	public final fun component1 ()Ljava/lang/Object;
+	public final fun copy (Ljava/lang/Object;)Ldev/kioba/anchor/test/scopes/OrDieAction;
+	public static synthetic fun copy$default (Ldev/kioba/anchor/test/scopes/OrDieAction;Ljava/lang/Object;ILjava/lang/Object;)Ldev/kioba/anchor/test/scopes/OrDieAction;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getError ()Ljava/lang/Object;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kioba/anchor/test/scopes/RaiseAction : dev/kioba/anchor/test/scopes/VerifyAction {
+	public fun <init> (Ljava/lang/Object;)V
+	public final fun component1 ()Ljava/lang/Object;
+	public final fun copy (Ljava/lang/Object;)Ldev/kioba/anchor/test/scopes/RaiseAction;
+	public static synthetic fun copy$default (Ldev/kioba/anchor/test/scopes/RaiseAction;Ljava/lang/Object;ILjava/lang/Object;)Ldev/kioba/anchor/test/scopes/RaiseAction;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getError ()Ljava/lang/Object;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kioba/anchor/test/scopes/ReducerAction : dev/kioba/anchor/test/scopes/VerifyAction {
+	public fun <init> (Lkotlin/jvm/functions/Function1;)V
+	public final fun component1 ()Lkotlin/jvm/functions/Function1;
+	public final fun copy (Lkotlin/jvm/functions/Function1;)Ldev/kioba/anchor/test/scopes/ReducerAction;
+	public static synthetic fun copy$default (Ldev/kioba/anchor/test/scopes/ReducerAction;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/kioba/anchor/test/scopes/ReducerAction;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReduce ()Lkotlin/jvm/functions/Function1;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kioba/anchor/test/scopes/SequenceStep {
+	public fun <init> (Ldev/kioba/anchor/test/scopes/GivenScopeImpl;Lkotlin/jvm/functions/Function2;Ljava/util/List;Ljava/lang/Object;Ljava/lang/Throwable;)V
+	public final fun getAction ()Lkotlin/jvm/functions/Function2;
+	public final fun getDefectAssertion ()Ljava/lang/Throwable;
+	public final fun getDomainErrorAssertion ()Ljava/lang/Object;
+	public final fun getExpectedActions ()Ljava/util/List;
+	public final fun getGiven ()Ldev/kioba/anchor/test/scopes/GivenScopeImpl;
+}
+
+public final class dev/kioba/anchor/test/scopes/SignalAction : dev/kioba/anchor/test/scopes/VerifyAction {
+	public fun <init> (Lkotlin/jvm/functions/Function0;)V
+	public final fun component1 ()Lkotlin/jvm/functions/Function0;
+	public final fun copy (Lkotlin/jvm/functions/Function0;)Ldev/kioba/anchor/test/scopes/SignalAction;
+	public static synthetic fun copy$default (Ldev/kioba/anchor/test/scopes/SignalAction;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ldev/kioba/anchor/test/scopes/SignalAction;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getSignal ()Lkotlin/jvm/functions/Function0;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/kioba/anchor/test/scopes/StepGivenScope {
+	public abstract fun defect (Lkotlin/jvm/functions/Function3;)V
+	public abstract fun effect (Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun onDomainError (Lkotlin/jvm/functions/Function3;)V
+}
+
+public abstract interface class dev/kioba/anchor/test/scopes/VerifyAction {
+}
+
+public abstract interface class dev/kioba/anchor/test/scopes/VerifyScope {
+	public abstract fun assertDefect (Lkotlin/jvm/functions/Function0;)V
+	public abstract fun assertDomainError (Lkotlin/jvm/functions/Function0;)V
+	public abstract fun assertEffect (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun assertEvent (Lkotlin/jvm/functions/Function0;)V
+	public abstract fun assertOrDie (Lkotlin/jvm/functions/Function0;)V
+	public abstract fun assertRaise (Lkotlin/jvm/functions/Function0;)V
+	public abstract fun assertSignal (Lkotlin/jvm/functions/Function0;)V
+	public abstract fun assertState (Lkotlin/jvm/functions/Function1;)V
+}
+
+public final class dev/kioba/anchor/test/scopes/VerifyScopeImpl : dev/kioba/anchor/test/scopes/VerifyScope {
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun assertDefect (Lkotlin/jvm/functions/Function0;)V
+	public fun assertDomainError (Lkotlin/jvm/functions/Function0;)V
+	public fun assertEffect (Lkotlin/jvm/functions/Function1;)V
+	public fun assertEvent (Lkotlin/jvm/functions/Function0;)V
+	public fun assertOrDie (Lkotlin/jvm/functions/Function0;)V
+	public fun assertRaise (Lkotlin/jvm/functions/Function0;)V
+	public fun assertSignal (Lkotlin/jvm/functions/Function0;)V
+	public fun assertState (Lkotlin/jvm/functions/Function1;)V
+	public final fun getDefectAssertion ()Ljava/lang/Throwable;
+	public final fun getDomainErrorAssertion ()Ljava/lang/Object;
+	public final fun getExpectedActions ()Ljava/util/List;
+	public final fun setDefectAssertion (Ljava/lang/Throwable;)V
+	public final fun setDomainErrorAssertion (Ljava/lang/Object;)V
+}
+

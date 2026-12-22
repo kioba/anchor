@@ -1,0 +1,43 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <anchorS:anchor-compose>
+abstract fun interface dev.kioba.anchor.compose/SignalSource { // dev.kioba.anchor.compose/SignalSource|null[0]
+    abstract fun signalsMatching(kotlin/Function1<dev.kioba.anchor/Signal, kotlin/Boolean>): kotlinx.coroutines.flow/Flow<dev.kioba.anchor/SignalProvider> // dev.kioba.anchor.compose/SignalSource.signalsMatching|signalsMatching(kotlin.Function1<dev.kioba.anchor.Signal,kotlin.Boolean>){}[0]
+}
+
+abstract interface <#A: dev.kioba.anchor/ViewState> dev.kioba.anchor.compose/AnchorStateScope { // dev.kioba.anchor.compose/AnchorStateScope|null[0]
+    abstract val state // dev.kioba.anchor.compose/AnchorStateScope.state|{}state[0]
+        abstract fun <get-state>(androidx.compose.runtime/Composer?, kotlin/Int): #A // dev.kioba.anchor.compose/AnchorStateScope.state.<get-state>|<get-state>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+
+    abstract fun <#A1: kotlin/Any?> collectState(kotlin/Function1<#A, #A1>, androidx.compose.runtime/Composer?, kotlin/Int): #A1 // dev.kioba.anchor.compose/AnchorStateScope.collectState|collectState(kotlin.Function1<1:0,0:0>;androidx.compose.runtime.Composer?;kotlin.Int){0§<kotlin.Any?>}[0]
+}
+
+final class <#A: dev.kioba.anchor/ViewState> dev.kioba.anchor.compose/AnchorStateScopeImpl : dev.kioba.anchor.compose/AnchorStateScope<#A> { // dev.kioba.anchor.compose/AnchorStateScopeImpl|null[0]
+    constructor <init>(kotlinx.coroutines.flow/StateFlow<#A>) // dev.kioba.anchor.compose/AnchorStateScopeImpl.<init>|<init>(kotlinx.coroutines.flow.StateFlow<1:0>){}[0]
+
+    final val state // dev.kioba.anchor.compose/AnchorStateScopeImpl.state|{}state[0]
+        final fun <get-state>(androidx.compose.runtime/Composer?, kotlin/Int): #A // dev.kioba.anchor.compose/AnchorStateScopeImpl.state.<get-state>|<get-state>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+
+    final fun <#A1: kotlin/Any?> collectState(kotlin/Function1<#A, #A1>, androidx.compose.runtime/Composer?, kotlin/Int): #A1 // dev.kioba.anchor.compose/AnchorStateScopeImpl.collectState|collectState(kotlin.Function1<1:0,0:0>;androidx.compose.runtime.Composer?;kotlin.Int){0§<kotlin.Any?>}[0]
+}
+
+final val dev.kioba.anchor.compose/LocalAnchor // dev.kioba.anchor.compose/LocalAnchor|{}LocalAnchor[0]
+    final fun <get-LocalAnchor>(): androidx.compose.runtime/ProvidableCompositionLocal<dev.kioba.anchor/AnchorScope<*, *>> // dev.kioba.anchor.compose/LocalAnchor.<get-LocalAnchor>|<get-LocalAnchor>(){}[0]
+final val dev.kioba.anchor.compose/LocalAnchors // dev.kioba.anchor.compose/LocalAnchors|{}LocalAnchors[0]
+    final fun <get-LocalAnchors>(): androidx.compose.runtime/ProvidableCompositionLocal<kotlin.collections/Map<kotlin.reflect/KClass<*>, dev.kioba.anchor/AnchorScope<*, *>>> // dev.kioba.anchor.compose/LocalAnchors.<get-LocalAnchors>|<get-LocalAnchors>(){}[0]
+final val dev.kioba.anchor.compose/LocalSignals // dev.kioba.anchor.compose/LocalSignals|{}LocalSignals[0]
+    final fun <get-LocalSignals>(): androidx.compose.runtime/ProvidableCompositionLocal<dev.kioba.anchor.compose/SignalSource> // dev.kioba.anchor.compose/LocalSignals.<get-LocalSignals>|<get-LocalSignals>(){}[0]
+
+final fun dev.kioba.anchor.compose/AnchorConsumer(kotlin/Function3<dev.kioba.anchor/AnchorScope<*, *>, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // dev.kioba.anchor.compose/AnchorConsumer|AnchorConsumer(kotlin.Function3<dev.kioba.anchor.AnchorScope<*,*>,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final inline fun <#A: dev.kioba.anchor/Effect, #B: reified dev.kioba.anchor/ViewState, #C: kotlin/Any, #D: kotlin/Any?, #E: kotlin/Any?, #F: kotlin/Any?> dev.kioba.anchor.compose/anchor(noinline kotlin.coroutines/SuspendFunction4<dev.kioba.anchor/Anchor<#A, #B, #C>, #D, #E, #F, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int): kotlin/Function3<#D, #E, #F, kotlin/Unit> // dev.kioba.anchor.compose/anchor|anchor(kotlin.coroutines.SuspendFunction4<dev.kioba.anchor.Anchor<0:0,0:1,0:2>,0:3,0:4,0:5,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){0§<dev.kioba.anchor.Effect>;1§<dev.kioba.anchor.ViewState>;2§<kotlin.Any>;3§<kotlin.Any?>;4§<kotlin.Any?>;5§<kotlin.Any?>}[0]
+final inline fun <#A: dev.kioba.anchor/Effect, #B: reified dev.kioba.anchor/ViewState, #C: kotlin/Any, #D: kotlin/Any?, #E: kotlin/Any?> dev.kioba.anchor.compose/anchor(noinline kotlin.coroutines/SuspendFunction3<dev.kioba.anchor/Anchor<#A, #B, #C>, #D, #E, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int): kotlin/Function2<#D, #E, kotlin/Unit> // dev.kioba.anchor.compose/anchor|anchor(kotlin.coroutines.SuspendFunction3<dev.kioba.anchor.Anchor<0:0,0:1,0:2>,0:3,0:4,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){0§<dev.kioba.anchor.Effect>;1§<dev.kioba.anchor.ViewState>;2§<kotlin.Any>;3§<kotlin.Any?>;4§<kotlin.Any?>}[0]
+final inline fun <#A: dev.kioba.anchor/Effect, #B: reified dev.kioba.anchor/ViewState, #C: kotlin/Any, #D: kotlin/Any?> dev.kioba.anchor.compose/anchor(noinline kotlin.coroutines/SuspendFunction2<dev.kioba.anchor/Anchor<#A, #B, #C>, #D, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int): kotlin/Function1<#D, kotlin/Unit> // dev.kioba.anchor.compose/anchor|anchor(kotlin.coroutines.SuspendFunction2<dev.kioba.anchor.Anchor<0:0,0:1,0:2>,0:3,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){0§<dev.kioba.anchor.Effect>;1§<dev.kioba.anchor.ViewState>;2§<kotlin.Any>;3§<kotlin.Any?>}[0]
+final inline fun <#A: dev.kioba.anchor/Effect, #B: reified dev.kioba.anchor/ViewState, #C: kotlin/Any> dev.kioba.anchor.compose/anchor(noinline kotlin.coroutines/SuspendFunction1<dev.kioba.anchor/Anchor<#A, #B, #C>, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int): kotlin/Function0<kotlin/Unit> // dev.kioba.anchor.compose/anchor|anchor(kotlin.coroutines.SuspendFunction1<dev.kioba.anchor.Anchor<0:0,0:1,0:2>,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){0§<dev.kioba.anchor.Effect>;1§<dev.kioba.anchor.ViewState>;2§<kotlin.Any>}[0]
+final inline fun <#A: reified dev.kioba.anchor/Signal> dev.kioba.anchor.compose/HandleSignal(noinline kotlin.coroutines/SuspendFunction1<#A, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // dev.kioba.anchor.compose/HandleSignal|HandleSignal(kotlin.coroutines.SuspendFunction1<0:0,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){0§<dev.kioba.anchor.Signal>}[0]
+final inline fun <#A: reified dev.kioba.anchor/ViewState, #B: dev.kioba.anchor/Effect> dev.kioba.anchor.compose/RememberAnchor(noinline kotlin/Function1<dev.kioba.anchor/RememberAnchorScope, dev.kioba.anchor/Anchor<#B, #A, *>>, kotlin/String?, crossinline kotlin/Function3<dev.kioba.anchor.compose/AnchorStateScope<#A>, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // dev.kioba.anchor.compose/RememberAnchor|RememberAnchor(kotlin.Function1<dev.kioba.anchor.RememberAnchorScope,dev.kioba.anchor.Anchor<0:1,0:0,*>>;kotlin.String?;kotlin.Function3<dev.kioba.anchor.compose.AnchorStateScope<0:0>,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){0§<dev.kioba.anchor.ViewState>;1§<dev.kioba.anchor.Effect>}[0]
+final inline fun <#A: reified dev.kioba.anchor/ViewState> dev.kioba.anchor.compose/PreviewAnchor(#A, crossinline kotlin/Function3<dev.kioba.anchor.compose/AnchorStateScope<#A>, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // dev.kioba.anchor.compose/PreviewAnchor|PreviewAnchor(0:0;kotlin.Function3<dev.kioba.anchor.compose.AnchorStateScope<0:0>,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){0§<dev.kioba.anchor.ViewState>}[0]
