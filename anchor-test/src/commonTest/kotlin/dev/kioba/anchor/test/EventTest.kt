@@ -17,6 +17,7 @@ private data class EvtViewState(
 private sealed interface EvtEvent : Event {
   data object Refresh : EvtEvent
   data object Cancel : EvtEvent
+  data class Value(val value: Int) : EvtEvent
 }
 
 private typealias EvtAnchor = Anchor<EvtEffect, EvtViewState, Nothing>
@@ -137,6 +138,29 @@ class EventTest {
 
       verify("only the emitted event is recorded") {
         assertEvent { EvtEvent.Refresh }
+      }
+    }
+
+  /**
+   * Pins the documented divergence on `AnchorTestRuntime.emit`: the test
+   * runtime stores the `emit` block unevaluated and `verify` evaluates it
+   * after the action has finished, so a block that reads a `var` the
+   * action changes afterwards sees the final value (2) instead of the
+   * value when `emit` was called (1).
+   */
+  @Test
+  fun emitBlockIsEvaluatedAtVerifyTime() =
+    runAnchorTest(RememberAnchorScope::evtAnchor) {
+      given("default state") {}
+
+      on("emitting an event built from a var the action changes afterwards") {
+        var latest = 1
+        emit { EvtEvent.Value(latest) }
+        latest = 2
+      }
+
+      verify("the event carries the value at verify time") {
+        assertEvent { EvtEvent.Value(2) }
       }
     }
 }

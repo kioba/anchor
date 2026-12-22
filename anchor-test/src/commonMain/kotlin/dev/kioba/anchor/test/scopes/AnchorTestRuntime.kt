@@ -16,10 +16,10 @@ import kotlin.coroutines.CoroutineContext
  * Recording [Anchor] that [dev.kioba.anchor.test.runAnchorTest] and
  * [dev.kioba.anchor.test.runAnchorSequenceTest] build in place of the production runtime.
  *
- * It trades production semantics for deterministic verification: every operation runs inline in
- * the caller's coroutine, and `reduce`, `post`, `emit`, `raise` and `orDie` are appended to
- * [verifyActions] for `verify` to match in order. It deliberately differs from the production
- * runtime:
+ * It trades production semantics for deterministic verification: every operation except the
+ * `post` and `emit` blocks runs inline in the caller's coroutine, and `reduce`, `post`, `emit`,
+ * `raise` and `orDie` are appended to [verifyActions] for `verify` to match in order. It
+ * deliberately differs from the production runtime:
  *
  * - [cancellable] runs its block inline and keeps no jobs, so it never cancels a block with the
  *   same key that is still running.
@@ -27,6 +27,10 @@ import kotlin.coroutines.CoroutineContext
  *   dispatcher included. Effect calls are not recorded.
  * - [post] and [emit] only record. There is no signal stream and no event bus, so nothing reaches
  *   a signal collector or a `connect()` handler.
+ * - [post] and [emit] record their block unevaluated, and `verify` evaluates it after the action
+ *   has finished. Whatever the block reads (a `var` the action changes later, or `state` through
+ *   an explicit receiver) is read then, not at the call, and an exception it throws fails the test
+ *   from `verify` instead of reaching `onDomainError` or `defect`.
  * - The factory's `init` and `subscriptions` blocks never run: the `create` overrides in the
  *   `buildBaseRuntime` functions of [AnchorTestScope] and [AnchorSequenceTestScope] drop them.
  *
@@ -57,9 +61,11 @@ internal class AnchorTestRuntime<R, S, Err>(
     get() = currentState
 
   /**
-   * Records the signal and returns. Nothing is delivered: there is no signal stream or collector,
-   * so the production runtime's delivery rules (for example, what happens to a signal posted
-   * before an accepting collector attaches) are not modeled.
+   * Records [block] without evaluating it and returns. `verify` evaluates it after the action has
+   * finished, so whatever the block reads is read then, whereas the production runtime builds the
+   * signal when `post` is called. Nothing is delivered: there is no signal stream or
+   * collector, so the production runtime's delivery rules (for example, what happens to a signal
+   * posted before an accepting collector attaches) are not modeled.
    */
   override suspend fun post(
     block: SignalScope.() -> Signal
@@ -68,8 +74,10 @@ internal class AnchorTestRuntime<R, S, Err>(
   }
 
   /**
-   * Records the event and returns. There is no event bus and no `connect()` handler runs, so
-   * subscription chains the event would trigger are not exercised.
+   * Records [block] without evaluating it and returns. `verify` evaluates it after the action has
+   * finished, so whatever the block reads is read then, whereas the production runtime builds the
+   * event when `emit` is called. There is no event bus and no `connect()` handler runs,
+   * so subscription chains the event would trigger are not exercised.
    */
   override suspend fun emit(
     block: SubscriptionScope.() -> Event,

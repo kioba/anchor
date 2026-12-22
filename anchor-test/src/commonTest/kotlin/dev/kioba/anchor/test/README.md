@@ -12,8 +12,8 @@ Tests are ordered from simple to complex across files. Within each file, happy-p
 |------|----------|-------|-------------|
 | `RunAnchorTestTest.kt` | Entry point | 4 | Minimal DSL lifecycle, factory defaults, basic wiring |
 | `ReduceTest.kt` | `assertState` | 7 | State updates, threading across reduces, idempotency, negative cases |
-| `SignalTest.kt` | `assertSignal` | 4 | Signal posting, ordering, interleaving with reduces |
-| `EventTest.kt` | `assertEvent` | 5 | Event emission, ordering, interleaving with reduces, `init`/`subscriptions` not run |
+| `SignalTest.kt` | `assertSignal` | 5 | Signal posting, ordering, interleaving with reduces, block evaluated at verify time |
+| `EventTest.kt` | `assertEvent` | 6 | Event emission, ordering, interleaving with reduces, `init`/`subscriptions` not run, block evaluated at verify time |
 | `GivenScopeTest.kt` | Setup | 8 | `initialState`, `effectScope`, handler overrides, composition, `given { effect { } }` not run |
 | `EffectTest.kt` | `effect { }` | 9 | Effect execution, scope resolution, non-recording behavior, ignored context, `assertEffect` behavior |
 | `CancellableTest.kt` | `cancellable` | 4 | Inline execution in tests, mixed actions, multiple blocks, same key does not cancel |
@@ -23,7 +23,7 @@ Tests are ordered from simple to complex across files. Within each file, happy-p
 | `ActionOrderingTest.kt` | Ordering | 5 | Mixed sequences, type mismatches, size mismatches |
 | `SequenceTest.kt` | `runAnchorSequenceTest` / `step {}` | 7 | State threading, shared effect, per-step `effect {}`, composable steps, structural errors |
 
-**Total: 80 tests**
+**Total: 82 tests**
 
 ## Coverage Map
 
@@ -116,7 +116,7 @@ Each file defines its own private fixtures with unique names to avoid Kotlin sam
 `AnchorTestRuntime.cancellable()` executes the block directly without cancellation semantics. Tests cannot verify that a second invocation with the same key cancels the first (`CancellableTest.sameKeyDoesNotCancelInFlightBlock`).
 
 ### Other runtime divergences
-`AnchorTestRuntime.effect()` ignores the requested context (`EffectTest.effectIgnoresRequestedContext`), `post`/`emit` only record, and the factory's `init`/`subscriptions` never run (`EventTest.initAndSubscriptionsAreNotRun`). The KDoc on `AnchorTestRuntime` and `runAnchorTest` lists them.
+`AnchorTestRuntime.effect()` ignores the requested context (`EffectTest.effectIgnoresRequestedContext`), `post`/`emit` only record and their blocks are evaluated at verify time, so they read values as they are after the action (`SignalTest.postBlockIsEvaluatedAtVerifyTime`, `EventTest.emitBlockIsEvaluatedAtVerifyTime`), and the factory's `init`/`subscriptions` never run (`EventTest.initAndSubscriptionsAreNotRun`). The KDoc on `AnchorTestRuntime` and `runAnchorTest` lists them.
 
 ## Adding New Tests
 

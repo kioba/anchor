@@ -26,6 +26,8 @@ import kotlinx.coroutines.test.runTest
  * - `effect(context)` ignores `context` and runs in the caller's context.
  * - `post` and `emit` only record. `assertSignal` and `assertEvent` prove that the action sent a
  *   signal or event, not that a collector or `connect()` handler received it.
+ * - The `post` and `emit` blocks are evaluated by `verify`, after the action has finished, so
+ *   values they read (such as a `var` the action changes later) are read then, not at the call.
  * - `effect` calls are not recorded, so `assertEffect` cannot confirm that one ran (see
  *   [dev.kioba.anchor.test.scopes.VerifyScope.assertEffect]).
  *
@@ -53,7 +55,7 @@ public inline fun <reified R, reified S, Err : Any> runAnchorTest(
  *
  * The limits listed on [runAnchorTest] apply here too: `init` and `subscriptions` never run,
  * `cancellable` never cancels a running block, `effect` ignores its context, and `post` and `emit`
- * only record.
+ * only record, with their blocks evaluated at verify time.
  */
 public inline fun <reified R, reified S, Err : Any> runAnchorSequenceTest(
   noinline builder: RememberAnchorScope.() -> Anchor<R, S, Err>,
