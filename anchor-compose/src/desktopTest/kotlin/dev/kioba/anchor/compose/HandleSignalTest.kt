@@ -41,7 +41,7 @@ private suspend fun TestAnchor.postCounted(
   }
 }
 
-/** The runtime's signal buffer: `MutableSharedFlow(extraBufferCapacity = 64)` in `AnchorRuntime`. */
+/** The live buffer of the anchor's signal streams: `SignalBus.HELD_CAPACITY` in the `anchor` module. */
 private const val SIGNAL_BUFFER = 64
 
 /** An anchor whose `init` posts [signals], then completes [posted]. */
@@ -203,8 +203,8 @@ class HandleSignalTest {
     }
 
   /**
-   * Toast(2) is posted while no collector is attached. The signal stream has no replay, so it is
-   * dropped, not delivered on restart. Plan 024 (#266) changes the expected result to `[1, 2, 3]`.
+   * Toast(2) is posted while no collector is attached. It is held and delivered once the collector
+   * re-attaches, ahead of Toast(3).
    */
   @Test
   fun `collection stops below STARTED and resumes on restart`() =
@@ -234,8 +234,6 @@ class HandleSignalTest {
       postAndAwait(post, TestSignal.Toast(3))
       waitUntil(conditionDescription = "Toast(3) handled", timeoutMillis = 5_000) { 3 in received }
       drainUiThread()
-      // Toast(2) was posted while no collector was attached. It is held and delivered once the
-      // collector re-attaches, ahead of Toast(3).
       assertEquals(listOf(1, 2, 3), received.toList())
     }
 
@@ -263,6 +261,7 @@ class HandleSignalTest {
       assertEquals(listOf(TestSignal.Other), others.toList())
     }
 
+  /** The Toast handler attaches first. It must leave the held Other for the Other handler. */
   @Test
   fun `each typed handler attaching after init receives only its own held signal`() =
     runComposeUiTest {
@@ -276,7 +275,6 @@ class HandleSignalTest {
           customKey = "init-late-handlers",
         ) {
           if (showHandlers) {
-            // The Toast handler attaches first. It must leave the held Other for the Other handler.
             HandleSignal<TestSignal.Toast> { toasts += it.n }
             HandleSignal<TestSignal.Other> { others += it }
           }

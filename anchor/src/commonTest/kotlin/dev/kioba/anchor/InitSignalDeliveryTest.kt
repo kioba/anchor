@@ -46,6 +46,10 @@ class InitSignalDeliveryTest {
     }
   }
 
+  /**
+   * `init` completes before anything collects, as in `ContainerViewModel`, which runs it on `Dispatchers.Default`
+   * before Compose has run `HandleSignal`'s collector. The collector attaches only afterwards.
+   */
   @Test
   fun `signal posted from init is delivered to a collector that subscribes afterwards`(): Unit =
     runBlocking {
@@ -56,16 +60,14 @@ class InitSignalDeliveryTest {
           init = { post { Loaded } },
         )
 
-      // ContainerViewModel does this in its own init block, on Dispatchers.Default,
-      // before Compose has had a chance to run HandleSignal's collector.
       anchor.consumeInitial()
 
-      // HandleSignal / collectSignals attach here — after init has completed.
       val received = withTimeoutOrNull(500) { anchor.signals.first().provide() }
 
       assertNotNull(received, "Signal posted from init was dropped: no subscriber, replay = 0")
     }
 
+  /** The signal is delivered once: the next collector, after a rotation say, does not see it again. */
   @Test
   fun `signal posted from init reaches a collector attaching one frame later via ContainerViewModel`(): Unit =
     runBlocking {
@@ -81,16 +83,15 @@ class InitSignalDeliveryTest {
         val received = withTimeoutOrNull(500) { vm.signals.first().provide() }
         assertEquals(Loaded, received)
 
-        // Delivered once: the next collector (after a rotation, say) does not see it again.
         val replayed = withTimeoutOrNull(100) { vm.signals.first().provide() }
         assertNull(replayed, "a delivered init signal was replayed to the next collector")
       }
     }
 
+  /** The `ErrorScope` KDoc pattern: a defect handler reports a failure from `init` as a signal. */
   @Test
   fun `signal a defect handler posts for an init failure reaches a later collector`(): Unit =
     runBlocking {
-      // The ErrorScope KDoc pattern: report a failure from init as a signal.
       val runtime =
         AnchorRuntime<EmptyEffect, TestState, TestError>(
           initialState = { TestState(value = 0) },
