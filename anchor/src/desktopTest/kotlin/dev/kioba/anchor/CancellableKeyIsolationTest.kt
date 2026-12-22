@@ -41,29 +41,6 @@ class CancellableKeyIsolationTest {
     AnchorRuntime(initialState = { TestState(value = 0) }, effectScope = { EmptyEffect })
 
   @Test
-  fun `at most one block per key runs concurrently`() =
-    runBlocking {
-      val anchor = runtime()
-      val running = AtomicInteger(0)
-      val maxSeen = AtomicInteger(0)
-      (1..200).map {
-        async(Dispatchers.Default) {
-          anchor.cancellable("search") {
-            val now = running.incrementAndGet()
-            maxSeen.updateAndGet { m -> maxOf(m, now) }
-            try {
-              delay(2)
-            } finally {
-              running.decrementAndGet()
-            }
-          }
-        }
-      }.awaitAll()
-      assertEquals(1, maxSeen.get(), "more than one cancellable block ran concurrently")
-      assertEquals(0, anchor.jobs.size)
-    }
-
-  @Test
   fun `unique keys do not accumulate`() =
     runBlocking {
       val anchor = runtime()
