@@ -46,9 +46,6 @@ private suspend fun EapAnchor.fetchAndSet() {
 }
 
 class EffectApisTest {
-
-  // ── given { effect { } } ────────────────────────────────────────────────────
-
   /**
    * `given { effect { } }` runs before the action against the factory-built
    * effect scope, and may suspend (#53): the action reads the seeded value.
@@ -151,8 +148,6 @@ class EffectApisTest {
     }
     assertNull(defectSeen)
   }
-
-  // ── assertEffect ────────────────────────────────────────────────────────────
 
   /**
    * `assertEffect` matches the recorded effect call without counting as a

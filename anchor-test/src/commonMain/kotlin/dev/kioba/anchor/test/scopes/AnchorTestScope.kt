@@ -27,8 +27,6 @@ public class AnchorTestScope<R : Effect, S : ViewState, Err : Any>(
   @PublishedApi
   internal var pendingVerify: VerifyScopeImpl<R, S, Err>? = null
 
-  // ── DSL ──────────────────────────────────────────────────────────────────────
-
   public inline fun given(
     @Suppress("UNUSED_PARAMETER") description: String,
     block: GivenScope<R, S, Err>.() -> Unit,
@@ -53,8 +51,6 @@ public class AnchorTestScope<R : Effect, S : ViewState, Err : Any>(
     pendingVerify = verifyScope
   }
 }
-
-// ── Execution ─────────────────────────────────────────────────────────────────
 
 @PublishedApi
 internal suspend inline fun <reified R : Effect, reified S : ViewState, Err : Any> AnchorTestScope<R, S, Err>.assert() {
@@ -123,8 +119,6 @@ internal suspend inline fun <reified R : Effect, reified S : ViewState, Err : An
   @Suppress("UNCHECKED_CAST")
   return rememberAnchorScope.anchorFactory() as AnchorTestRuntime<R, S, Err>
 }
-
-// ── Shared assertion helpers (used by both AnchorTestScope and AnchorSequenceTestScope) ──
 
 @PublishedApi
 internal fun <R : Effect, S : ViewState, Err : Any> assertHandlers(
