@@ -91,7 +91,7 @@ class CancellableKeyIsolationTest {
       k1Started.await()
       val second = launch(Dispatchers.Default) { anchor.cancellable("k2") { } }
       delay(50)
-      k1Caller.cancelAndJoin() // e.g. an outer cancellable / screen teardown cancels the caller
+      k1Caller.cancelAndJoin()
       second.join()
       first.join()
       assertTrue(anchor.jobs.isEmpty(), "stale entries left in jobs map: ${anchor.jobs.keys}")
@@ -137,7 +137,7 @@ class CancellableKeyIsolationTest {
           anchor.cancellable("search") {
             effect {
               started.complete(Unit)
-              Thread.sleep(400) // blocking client call: not interruptible by cancellation
+              Thread.sleep(400)
             }
           }
         }
@@ -198,7 +198,7 @@ class CancellableKeyIsolationTest {
               enter()
               started.complete(Unit)
               try {
-                Thread.sleep(400) // blocking: ignores coroutine cancellation
+                Thread.sleep(400)
               } finally {
                 running.decrementAndGet()
               }

@@ -17,6 +17,7 @@ private data class SigViewState(
 private sealed interface SigSignal : Signal {
   data object Ping : SigSignal
   data object Pong : SigSignal
+  data class Value(val value: Int) : SigSignal
 }
 
 private typealias SigAnchor = Anchor<SigEffect, SigViewState, Nothing>
@@ -107,6 +108,31 @@ class SignalTest {
         assertState { copy(value = 1) }
         assertSignal { SigSignal.Ping }
         assertState { copy(value = 2) }
+      }
+    }
+
+  /**
+   * Pins the documented divergence on `AnchorTestRuntime.post`: the test
+   * runtime stores the `post` block unevaluated and `verify` evaluates it
+   * after the action has finished. A block that reads a `var` the action
+   * changes afterwards therefore sees the final value (2), where the
+   * production runtime would build the signal when `post` is called (1).
+   * Update this test together with that KDoc if `post` starts evaluating
+   * its block eagerly.
+   */
+  @Test
+  fun postBlockIsEvaluatedAtVerifyTime() =
+    runAnchorTest(RememberAnchorScope::sigAnchor) {
+      given("default state") {}
+
+      on("posting a signal built from a var the action changes afterwards") {
+        var latest = 1
+        post { SigSignal.Value(latest) }
+        latest = 2
+      }
+
+      verify("the signal carries the value at verify time") {
+        assertSignal { SigSignal.Value(2) }
       }
     }
 }

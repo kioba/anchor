@@ -17,6 +17,7 @@ private data class EvtViewState(
 private sealed interface EvtEvent : Event {
   data object Refresh : EvtEvent
   data object Cancel : EvtEvent
+  data class Value(val value: Int) : EvtEvent
 }
 
 private typealias EvtAnchor = Anchor<EvtEffect, EvtViewState, Nothing>
@@ -25,6 +26,18 @@ private fun RememberAnchorScope.evtAnchor(): EvtAnchor =
   create(
     initialState = ::EvtViewState,
     effectScope = { EvtEffect() },
+  )
+
+private fun RememberAnchorScope.subscribedEvtAnchor(): EvtAnchor =
+  create(
+    initialState = ::EvtViewState,
+    effectScope = { EvtEffect() },
+    init = { reduce { copy(value = -1) } },
+    subscriptions = {
+      connect<EvtEvent.Refresh> { events ->
+        events.anchor { reduce { copy(value = value + 100) } }
+      }
+    },
   )
 
 class EventTest {
@@ -107,6 +120,47 @@ class EventTest {
         assertState { copy(value = 1) }
         assertEvent { EvtEvent.Refresh }
         assertState { copy(value = value + 1) }
+      }
+    }
+
+  /**
+   * Pins the documented divergence on `runAnchorTest`: the factory's `init`
+   * and `subscriptions` blocks are never run, and `emit` only records the
+   * event. If either block ran, its reduce would be recorded and the
+   * single `assertEvent` below would fail the action-count check.
+   */
+  @Test
+  fun initAndSubscriptionsAreNotRun() =
+    runAnchorTest(RememberAnchorScope::subscribedEvtAnchor) {
+      given("a factory with an init block and a Refresh subscription") {}
+
+      on("emitting Refresh") { emit { EvtEvent.Refresh } }
+
+      verify("only the emitted event is recorded") {
+        assertEvent { EvtEvent.Refresh }
+      }
+    }
+
+  /**
+   * Pins the documented divergence on `AnchorTestRuntime.emit`: the test
+   * runtime stores the `emit` block unevaluated and `verify` evaluates it
+   * after the action has finished, so a block that reads a `var` the
+   * action changes afterwards sees the final value (2) instead of the
+   * value when `emit` was called (1).
+   */
+  @Test
+  fun emitBlockIsEvaluatedAtVerifyTime() =
+    runAnchorTest(RememberAnchorScope::evtAnchor) {
+      given("default state") {}
+
+      on("emitting an event built from a var the action changes afterwards") {
+        var latest = 1
+        emit { EvtEvent.Value(latest) }
+        latest = 2
+      }
+
+      verify("the event carries the value at verify time") {
+        assertEvent { EvtEvent.Value(2) }
       }
     }
 }
