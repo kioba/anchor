@@ -1,0 +1,35 @@
+# This is a Gradle generated file for dependency locking.
+# Manual edits can break the build and are not advised.
+# This file is expected to be part of source control.
+# To regenerate this file, run: ./gradlew :anchor-test:dependencies --write-locks
+androidx.annotation:annotation-iosarm64:1.9.1=iosArm64CompileKlibraries
+androidx.annotation:annotation-iossimulatorarm64:1.9.1=iosSimulatorArm64CompileKlibraries
+androidx.annotation:annotation-jvm:1.9.1=androidRuntimeClasspath,desktopRuntimeClasspath
+androidx.annotation:annotation:1.9.1=androidRuntimeClasspath,desktopRuntimeClasspath,iosArm64CompileKlibraries,iosSimulatorArm64CompileKlibraries
+androidx.collection:collection-iosarm64:1.5.0=iosArm64CompileKlibraries
+androidx.collection:collection-iossimulatorarm64:1.5.0=iosSimulatorArm64CompileKlibraries
+androidx.collection:collection-jvm:1.5.0=androidRuntimeClasspath,desktopRuntimeClasspath
+androidx.collection:collection:1.5.0=androidRuntimeClasspath,desktopRuntimeClasspath,iosArm64CompileKlibraries,iosSimulatorArm64CompileKlibraries
+androidx.core:core-viewtree:1.0.0=androidRuntimeClasspath
+androidx.lifecycle:lifecycle-viewmodel-android:2.11.0=androidRuntimeClasspath
+androidx.lifecycle:lifecycle-viewmodel-desktop:2.11.0=desktopRuntimeClasspath
+androidx.lifecycle:lifecycle-viewmodel-iosarm64:2.11.0=iosArm64CompileKlibraries
+androidx.lifecycle:lifecycle-viewmodel-iossimulatorarm64:2.11.0=iosSimulatorArm64CompileKlibraries
+androidx.lifecycle:lifecycle-viewmodel:2.11.0=androidRuntimeClasspath,desktopRuntimeClasspath,iosArm64CompileKlibraries,iosSimulatorArm64CompileKlibraries
+org.jetbrains.kotlin:kotlin-stdlib:2.5.0=androidRuntimeClasspath,desktopRuntimeClasspath,iosArm64CompileKlibraries,iosSimulatorArm64CompileKlibraries
+org.jetbrains.kotlin:kotlin-test:2.5.0=androidRuntimeClasspath,desktopRuntimeClasspath,iosArm64CompileKlibraries,iosSimulatorArm64CompileKlibraries
+org.jetbrains.kotlinx:atomicfu-iosarm64:0.32.1=iosArm64CompileKlibraries
+org.jetbrains.kotlinx:atomicfu-iossimulatorarm64:0.32.1=iosSimulatorArm64CompileKlibraries
+org.jetbrains.kotlinx:atomicfu:0.32.1=iosArm64CompileKlibraries,iosSimulatorArm64CompileKlibraries
+org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0=androidRuntimeClasspath
+org.jetbrains.kotlinx:kotlinx-coroutines-bom:1.11.0=androidRuntimeClasspath,desktopRuntimeClasspath
+org.jetbrains.kotlinx:kotlinx-coroutines-core-iosarm64:1.11.0=iosArm64CompileKlibraries
+org.jetbrains.kotlinx:kotlinx-coroutines-core-iossimulatorarm64:1.11.0=iosSimulatorArm64CompileKlibraries
+org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0=androidRuntimeClasspath,desktopRuntimeClasspath
+org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0=androidRuntimeClasspath,desktopRuntimeClasspath,iosArm64CompileKlibraries,iosSimulatorArm64CompileKlibraries
+org.jetbrains.kotlinx:kotlinx-coroutines-test-iosarm64:1.11.0=iosArm64CompileKlibraries
+org.jetbrains.kotlinx:kotlinx-coroutines-test-iossimulatorarm64:1.11.0=iosSimulatorArm64CompileKlibraries
+org.jetbrains.kotlinx:kotlinx-coroutines-test-jvm:1.11.0=androidRuntimeClasspath,desktopRuntimeClasspath
+org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0=androidRuntimeClasspath,desktopRuntimeClasspath,iosArm64CompileKlibraries,iosSimulatorArm64CompileKlibraries
+org.jetbrains:annotations:23.0.0=androidRuntimeClasspath,desktopRuntimeClasspath
+empty=
