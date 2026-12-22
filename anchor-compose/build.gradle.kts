@@ -22,7 +22,7 @@ kotlin {
       }
     }
 
-    val desktopTest by getting {
+    getByName("desktopTest") {
       dependencies {
         implementation(libs.compose.multiplatform.uiTest)
         implementation(compose.desktop.currentOs)
