@@ -13,6 +13,9 @@ import kotlin.coroutines.CoroutineContext
  * `defect` handler that throws is invoked a second time with its own
  * exception. Only the last escape is kept: two steps of one listener failing
  * concurrently (e.g. under `merge`) can still route the earlier one twice.
+ * It is never cleared, so a reused exception instance (a singleton) that
+ * escaped once, was swallowed downstream, and is thrown again later in the
+ * same listener is not routed the second time.
  */
 internal class HandledEscape : AbstractCoroutineContextElement(Key) {
   companion object Key : CoroutineContext.Key<HandledEscape>
