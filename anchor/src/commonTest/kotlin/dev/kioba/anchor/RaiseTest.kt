@@ -77,7 +77,6 @@ class RaiseTest {
     }
 
     assertEquals(TestError.NotFound, exception.error)
-    // State should have been updated before raise
     assertEquals(1, anchor.state.value)
   }
 
@@ -294,10 +293,8 @@ class RaiseTest {
       defect = { error -> capturedDefects.add(error) },
     )
 
-    // Error thrown outside .anchor() — caught by flow-level .catch{}
     val errorFlow = flow<Unit> { throw DomainDefectException(TestError.NotFound) }
 
-    // Simulate what AnchorRuntime.handlers() does: per-flow .catch
     errorFlow
       .catch { e ->
         anchor.defect?.invoke(anchor, e) ?: throw e

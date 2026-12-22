@@ -21,8 +21,6 @@ public sealed interface Recover<out Err, out T> {
   public data class Error<Err>(public val error: Err) : Recover<Err, Nothing>
 }
 
-// -- Anchor-level recover --
-
 /**
  * Executes [block] on this [Anchor] and catches any [RaisedException],
  * wrapping the outcome in a [Recover].
@@ -47,8 +45,6 @@ public suspend inline fun <R, S, Err, T> Anchor<R, S, Err>.recover(
     @Suppress("UNCHECKED_CAST")
     Recover.Error(e.error as Err)
   }
-
-// -- Standalone recover --
 
 /**
  * Executes [block] in a scoped [Raise] context and catches any
@@ -76,8 +72,6 @@ public inline fun <Err : Any, T> recover(
     }
   }
 }
-
-// -- Extensions --
 
 /**
  * Returns the success value or `null`.

@@ -8,8 +8,6 @@ import dev.kioba.anchor.test.scopes.AnchorStepScope
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-// ── Test types ────────────────────────────────────────────────────────────────
-
 private class SeqEffect(var fetchResult: String = "default") : Effect
 
 private data class SeqState(
@@ -34,8 +32,6 @@ private suspend fun SeqAnchor.fetchAndSet() {
   reduce { copy(value = result) }
 }
 
-// ── Composable step extension ─────────────────────────────────────────────────
-
 /**
  * Reusable step: state threads from the previous step so `copy(count = count + 1)`
  * always applies a relative delta regardless of the starting count.
@@ -46,8 +42,6 @@ private fun AnchorStepScope<SeqEffect, SeqState, Nothing>.incrementStep() {
     assertState { copy(count = count + 1) }
   }
 }
-
-// ── Tests ─────────────────────────────────────────────────────────────────────
 
 class SequenceTest {
 
@@ -63,13 +57,13 @@ class SequenceTest {
       step("first increment") {
         on("increment") { increment() }
         verify("count is previous plus one") {
-          assertState { copy(count = count + 1) }  // 0 + 1 = 1
+          assertState { copy(count = count + 1) }
         }
       }
       step("second increment") {
         on("increment") { increment() }
         verify("count is previous plus one") {
-          assertState { copy(count = count + 1) }  // 1 + 1 = 2
+          assertState { copy(count = count + 1) }
         }
       }
     }
@@ -130,8 +124,8 @@ class SequenceTest {
     runAnchorSequenceTest(RememberAnchorScope::seqAnchor) {
       given("start at 0") { initialState { SeqState(count = 0) } }
 
-      step { incrementStep() }  // 0 → 1
-      step { incrementStep() }  // 1 → 2
+      step { incrementStep() }
+      step { incrementStep() }
     }
 
   /**
@@ -143,7 +137,7 @@ class SequenceTest {
     runAnchorSequenceTest(RememberAnchorScope::seqAnchor) {
       given("start at 10") { initialState { SeqState(count = 10) } }
 
-      step { incrementStep() }  // 10 → 11
+      step { incrementStep() }
     }
 
   /**
@@ -167,7 +161,7 @@ class SequenceTest {
       runAnchorSequenceTest(RememberAnchorScope::seqAnchor) {
         step("on called twice throws") {
           on("first") { increment() }
-          on("second without verify") { increment() }  // throws
+          on("second without verify") { increment() }
           verify("unreachable") { assertState { copy(count = count + 1) } }
         }
       }

@@ -43,7 +43,8 @@ public fun interface AnchorScope<out R : Effect, out S : ViewState> {
  *
  * This factory function uses SAM conversion to create a clean implementation that
  * delegates to the provided ContainedScope. This is used internally by RememberAnchor
- * to provide safe action execution.
+ * to provide safe action execution. The cast of the block is safe because a block with receiver
+ * `Anchor<R, S, *>` can be called on any `Anchor<*, *, *>`.
  *
  * @param R The Effect type
  * @param S The ViewState type
@@ -55,8 +56,6 @@ internal fun <R : Effect, S : ViewState> AnchorScope(
   containedScope: ContainedScope<out Anchor<R, S, *>, R, S, *>,
 ): AnchorScope<R, S> =
   AnchorScope { block ->
-    // Safe cast: block with receiver Anchor<R, S, *> can be called on any Anchor<*, *, *>
-    // because Anchor<R, S, *> is a subtype of Anchor<*, *, *>
     @Suppress("UNCHECKED_CAST")
     containedScope.execute(block as suspend Anchor<*, *, *>.() -> Unit)
   }

@@ -21,8 +21,6 @@ import dev.kioba.anchor.test.runAnchorSequenceTest
 import dev.kioba.anchor.test.scopes.AnchorStepScope
 import kotlin.test.Test
 
-// ── Composable step extensions ────────────────────────────────────────────────
-
 private fun AnchorStepScope<MainEffect, MainViewState, Nothing>.selectHomeStep() {
   on("select home") { selectHome() }
   verify("home tab selected") { assertState { updateHomeSelected() } }
@@ -37,8 +35,6 @@ private fun AnchorStepScope<MainEffect, MainViewState, Nothing>.selectConfigStep
   on("select config") { selectQuack() }
   verify("config tab selected") { assertState { updateProfileSelected() } }
 }
-
-// ── Tests ─────────────────────────────────────────────────────────────────────
 
 class MainSequenceTest {
 
