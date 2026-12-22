@@ -15,7 +15,10 @@ import java.util.concurrent.atomic.AtomicReference
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-// The collectState caller. [caller] counts this restart scope, [consumer] counts CountText's.
+/**
+ * Calls [AnchorStateScope.collectState] for the count. [caller] counts this restart scope and
+ * [consumer] counts the restart scope of [CountText].
+ */
 @Composable
 private fun CountSlice(
   scope: AnchorStateScope<TestState>,
@@ -35,7 +38,7 @@ private fun CountText(
   BasicText("count:$count")
 }
 
-// The selector captures a composition value, so a new offset means a new selector.
+/** Passes a selector that captures [offset], so a new [offset] means a new selector. */
 @Composable
 private fun OffsetSlice(
   scope: AnchorStateScope<TestState>,
@@ -45,14 +48,36 @@ private fun OffsetSlice(
   last.set(scope.collectState { it.count + offset })
 }
 
-// A separate restart scope that reads the whole state, so the test can wait for a label update
-// without reading state in CountSlice.
+/**
+ * Reads the whole state in its own restart scope, so a test can wait for a label update without
+ * reading the state in [CountSlice].
+ */
 @Composable
 private fun LabelObserver(
   scope: AnchorStateScope<TestState>,
   lastLabel: AtomicReference<String>,
 ) {
   lastLabel.set(scope.state.label)
+}
+
+/**
+ * Passes a new selector instance on every composition, as an unremembered selector object would,
+ * and reads [tick] so a test can force a recomposition that changes nothing else.
+ */
+@Composable
+private fun FreshSelectorSlice(
+  scope: AnchorStateScope<TestState>,
+  tick: Int,
+  caller: CompositionCounter,
+  last: AtomicInteger,
+) {
+  caller.record()
+  val selector =
+    object : (TestState) -> Int {
+      override fun invoke(state: TestState): Int = state.count
+    }
+  last.set(scope.collectState(selector))
+  BasicText("tick:$tick")
 }
 
 @OptIn(ExperimentalTestApi::class)
@@ -123,5 +148,43 @@ class CollectStateTest {
       offset = 10
       waitForIdle()
       assertEquals(10, last.get(), "collectState returned a stale value after the selector changed")
+    }
+
+  @Test
+  fun `a new selector instance on every composition adds no recomposition`() =
+    runComposeUiTest {
+      val caller = CompositionCounter()
+      val last = AtomicInteger(-1)
+      val lastLabel = AtomicReference("")
+      var tick by mutableIntStateOf(0)
+      var setLabel: ((String) -> Unit)? = null
+      var increment: (() -> Unit)? = null
+      setContent {
+        RememberAnchor(scope = { testAnchor() }, customKey = "fresh-selector") {
+          setLabel = anchor(TestAnchor::setLabel)
+          increment = anchor(TestAnchor::increment)
+          FreshSelectorSlice(this, tick, caller, last)
+          LabelObserver(this, lastLabel)
+        }
+      }
+      waitForIdle()
+      assertEquals(1, caller.value)
+
+      tick = 1
+      waitForIdle()
+      drainUiThread()
+      assertEquals(2, caller.value, "writing the new selector during composition recomposed the caller again")
+
+      repeat(3) { i ->
+        setLabel!!("label-$i")
+        waitUntil(timeoutMillis = 5_000) { lastLabel.get() == "label-$i" }
+      }
+      drainUiThread()
+      assertEquals(2, caller.value, "the caller recomposed for label-only changes")
+
+      increment!!()
+      waitUntil(timeoutMillis = 5_000) { last.get() == 1 }
+      drainUiThread()
+      assertEquals(3, caller.value)
     }
 }

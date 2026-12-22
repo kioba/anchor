@@ -44,7 +44,6 @@ class RememberAnchorTest {
         }
       }
       onNodeWithText("increment").performClick()
-      // The action runs on Dispatchers.Default: wait for the new state instead of asserting at once.
       waitUntilExactlyOneExists(hasText("count:1"), timeoutMillis = 5_000)
     }
 
