@@ -123,6 +123,16 @@ class GateTest(unittest.TestCase):
     self.assertEqual("fail", verdict)
     self.assertIn("could not be downloaded", report)
 
+  def test_empty_head_results_fail(self):
+    _, verdict, report, _ = self.run_gate([result("ReduceBenchmark.reduce", "REMOVED")])
+    self.assertEqual("fail", verdict)
+    self.assertIn("produced no head results", report)
+
+  def test_head_without_benchmarks_passes(self):
+    _, verdict, report, _ = self.run_gate(status="no-benchmarks")
+    self.assertEqual("pass", verdict)
+    self.assertTrue(report.startswith("## Library metrics: PASS\n"))
+
   def test_clean_comparison_passes(self):
     _, verdict, report, _ = self.run_gate([result("ReduceBenchmark.reduce", "OK")], enforce="true")
     self.assertEqual("pass", verdict)

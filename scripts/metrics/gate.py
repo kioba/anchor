@@ -70,11 +70,11 @@ def load_bench(path):
   return bench
 
 
-def infra_failures(results, bench_wanted, bench_status):
+def infra_failures(results, bench_wanted, bench):
   """Returns a description of each infrastructure failure; empty when there is none.
 
-  A benchmark job that succeeded but left no results to compare (``bench_status``
-  is ``skipped``) also counts, so a lost artifact cannot turn into a silent pass.
+  A benchmark job that succeeded but left no head results to compare also counts,
+  so a lost artifact or an empty run cannot turn into a silent pass.
   """
   failures = []
   if results["scope"] != "success":
@@ -84,8 +84,10 @@ def infra_failures(results, bench_wanted, bench_status):
       failures.append(f"the head benchmark build ended with `{results['build']}`")
     if results["bench"] != "success":
       failures.append(f"the benchmark job ended with `{results['bench']}` (a head benchmark crashed, hung or timed out)")
-    elif bench_status == "skipped":
+    elif bench["status"] == "skipped":
       failures.append("the benchmark job succeeded but its results could not be downloaded")
+    elif bench["status"] != "no-benchmarks" and not any(r["verdict"] != "REMOVED" for r in bench["results"]):
+      failures.append("the benchmark job succeeded but produced no head results")
   return failures
 
 
@@ -125,7 +127,7 @@ def decide(args):
   enforce = args.enforce == "true"
   bench_wanted = args.bench_wanted == "true"
 
-  failures = infra_failures(results, bench_wanted, bench["status"])
+  failures = infra_failures(results, bench_wanted, bench)
   gated_fails = [r["key"] for r in bench["results"] if r["gated"] and r["verdict"] == "FAIL"]
   ungated_fails = [r["key"] for r in bench["results"] if not r["gated"] and r["verdict"] == "FAIL"]
   warns = [r["key"] for r in bench["results"] if r["verdict"] in ("WARN", "NEW", "REMOVED")]
