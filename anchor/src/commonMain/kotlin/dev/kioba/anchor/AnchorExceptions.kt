@@ -6,8 +6,10 @@ import kotlin.coroutines.cancellation.CancellationException
  * Short-circuits execution within an action.
  *
  * Extends [CancellationException] so it propagates correctly through coroutine
- * boundaries (`launch`/`join`/`cancellable`). The `onDomainError` handler catches
- * this before the standard [CancellationException] re-throw.
+ * boundaries (`launch`/`join`/`cancellable`). The error boundary catches it
+ * before any cancellation handling: it goes to `onDomainError`, or, when only
+ * `defect` is configured, to `defect` as a [DomainDefectException]. With
+ * neither handler it is rethrown and ends the caller silently.
  *
  * @property error The domain error value that was raised.
  * @property token Opaque identity token for scoped standalone [recover].

@@ -28,10 +28,12 @@ import kotlinx.coroutines.launch
  *
  * Subscriptions start however `init` ends. A domain error or defect in
  * `init` or in the `subscriptions` block is routed to `onDomainError` or
- * `defect`. A cancellation from inside `init`, such as a `withTimeout` or a
- * `raise()` with no `onDomainError`, ends `init` silently. With no handler,
- * any other failure in either is reported like a failing action: it
- * crashes on Android and iOS, and is logged on desktop. An unhandled
+ * `defect`, as it is for an action: a `withTimeout` that expires inside
+ * `init` goes to `defect`, and so does a `raise()` with no `onDomainError`,
+ * as a [dev.kioba.anchor.DomainDefectException]. With no `defect`, such a
+ * cancellation, or a `raise()` with neither handler, ends `init` silently.
+ * With no handler, any other failure in either is reported like a failing
+ * action: it crashes on Android and iOS, and is logged on desktop. An unhandled
  * failure inside a `connect` handler's flow ends that handler silently; the
  * others keep running.
  *
