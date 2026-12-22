@@ -149,7 +149,7 @@ In practice:
 - `HandleSignal` collects only while the lifecycle is at least `STARTED`. A signal posted while the app is in the background, or during a configuration change, is delivered when the screen is back.
 - Several `HandleSignal`s for different types on one screen each receive their own signals, held or live.
 - A signal handled before a rotation (a navigation, say) does not fire again afterwards.
-- A signal whose handler is cancelled mid-run, for example when the lifecycle drops below `STARTED` during `showSnackbar`, is not delivered again.
+- A signal whose handler is cancelled mid-run, for example when the lifecycle drops below `STARTED` during `showSnackbar`, is not delivered again. Held signals that handler had not reached yet stay held for the next one.
 - Held signals live in memory only: process death loses them. Anything the user must still see after that belongs in state.
 
 ---

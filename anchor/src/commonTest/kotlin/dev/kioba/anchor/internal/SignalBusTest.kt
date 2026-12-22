@@ -75,6 +75,7 @@ class SignalBusTest {
       assertNull(bus.signals.firstOrNull(100), "a delivered signal was replayed")
     }
 
+  /** The Toast collector attaches first; it must leave the held Nav for the Nav collector. */
   @Test
   fun `typed collectors each receive their own held signal`(): Unit =
     runBlocking {
@@ -82,7 +83,6 @@ class SignalBusTest {
       bus.post(BusSignal.Nav(1))
       bus.post(BusSignal.Toast(1))
 
-      // The Toast collector attaches first; it must leave the held Nav for the Nav collector.
       assertEquals(BusSignal.Toast(1), bus.signalsMatching(isToast).firstOrNull(1_000))
       assertEquals(BusSignal.Nav(1), bus.signalsMatching(isNav).firstOrNull(1_000))
       assertNull(bus.signals.firstOrNull(100), "a delivered signal was still held")
@@ -104,6 +104,7 @@ class SignalBusTest {
       assertNull(toasts.tryReceive().getOrNull(), "the Toast collector received a Nav")
     }
 
+  /** A signal delivered live is never also held for a later collector. */
   @Test
   fun `live signal fans out to raw and typed collectors`(): Unit =
     runBlocking {
@@ -126,10 +127,13 @@ class SignalBusTest {
         assertEquals(listOf(BusSignal.Toast(1)), channel.receive(1, "a live collector missed the signal"))
       }
       collectors.forEach { it.cancelAndJoin() }
-      // Delivered live, so it was never held for a later collector.
       assertNull(bus.signals.firstOrNull(100), "a live signal was also held")
     }
 
+  /**
+   * The collector is parked on the first held signal, with the second still being handed over, when a third
+   * signal is posted live.
+   */
   @Test
   fun `held then live signals keep order`(): Unit =
     runBlocking {
@@ -139,7 +143,6 @@ class SignalBusTest {
         bus.post(BusSignal.Toast(1))
         bus.post(BusSignal.Toast(2))
 
-        // Park the collector on the first held signal, with the second still being handed over, then post live.
         val parked = CompletableDeferred<Unit>()
         val received = Channel<Signal>(Channel.UNLIMITED)
         val collector =
@@ -161,6 +164,58 @@ class SignalBusTest {
       }
     }
 
+  /** A collector that stops after the first held signal leaves the others held for the next one. */
+  @Test
+  fun `held signals a stopped collector did not reach stay held`(): Unit =
+    runBlocking {
+      for (typed in listOf(false, true)) {
+        val bus = SignalBus()
+        val stream = { if (typed) bus.signalsMatching(isToast) else bus.signals }
+        repeat(3) { bus.post(BusSignal.Toast(it + 1)) }
+
+        assertEquals(BusSignal.Toast(1), stream().firstOrNull(1_000), "typed=$typed")
+        val rest =
+          withTimeoutOrNull(1_000) {
+            stream()
+              .take(2)
+              .toList()
+              .map { it.provide() }
+          }
+        assertEquals(listOf(BusSignal.Toast(2), BusSignal.Toast(3)), rest, "typed=$typed")
+        assertNull(stream().firstOrNull(100), "typed=$typed: a delivered signal was replayed")
+      }
+    }
+
+  /**
+   * The collector is cancelled while its handler is still busy with the first held signal, as when the lifecycle
+   * falls below STARTED during a snackbar. The signal being handled is spent; the rest wait for the next collector.
+   */
+  @Test
+  fun `held signals behind a cancelled handler are held again`(): Unit =
+    runBlocking {
+      val bus = SignalBus()
+      repeat(3) { bus.post(BusSignal.Toast(it + 1)) }
+
+      val handling = CompletableDeferred<Unit>()
+      val first =
+        launch(start = CoroutineStart.UNDISPATCHED) {
+          bus.signalsMatching(isToast).collect {
+            handling.complete(Unit)
+            awaitCancellation()
+          }
+        }
+      handling.await()
+      first.cancelAndJoin()
+
+      val received = Channel<Signal>(Channel.UNLIMITED)
+      val second = collectInto(bus.signalsMatching(isToast), received)
+      assertEquals(
+        listOf(BusSignal.Toast(2), BusSignal.Toast(3)),
+        received.receive(2, "held signals were lost with the cancelled collector"),
+      )
+      second.cancelAndJoin()
+    }
+
   @Test
   fun `held buffer is bounded and drops oldest`(): Unit =
     runBlocking {
@@ -179,13 +234,13 @@ class SignalBusTest {
       assertNull(bus.signals.firstOrNull(100), "more than HELD_CAPACITY signals were held")
     }
 
+  /** The bus has room to hold every post, so only a race, not the bound, can lose one. */
   @Test
   fun `concurrent posts vs subscribe lose nothing and duplicate nothing`(): Unit =
     runBlocking(Dispatchers.Default) {
       val posters = 200
       for (typed in listOf(false, true)) {
         repeat(200) { round ->
-          // Room to hold every post, so only a race (not the bound) can lose one.
           val bus = SignalBus(capacity = posters)
           val received = Channel<Signal>(Channel.UNLIMITED)
           val postJobs = List(posters) { n -> launch { bus.post(BusSignal.Toast(n)) } }
@@ -209,6 +264,11 @@ class SignalBusTest {
       }
     }
 
+  /**
+   * A collector that takes one signal and never another fills the live buffer. One post then waits for buffer
+   * space and more posts queue up behind it. A new collector attaches, and the stuck one leaves and frees the
+   * buffer. If `post` emitted while holding the lock, the waiting post would block the new collector's drain.
+   */
   @Test
   fun `a collector attaching behind queued posts does not deadlock`(): Unit =
     runBlocking {
@@ -216,17 +276,14 @@ class SignalBusTest {
       val bus = SignalBus()
       val scope = CoroutineScope(coroutineContext + Job(coroutineContext[Job]))
       try {
-        // A collector that takes one signal and never another fills the live buffer.
         val stuck = scope.launch(start = CoroutineStart.UNDISPATCHED) { bus.signals.collect { awaitCancellation() } }
         repeat(capacity + 1) { bus.post(BusSignal.Nav(it)) }
 
-        // One post waits for buffer space; more posts queue up behind it.
         scope.launch { bus.post(BusSignal.Toast(0)) }
         yield()
         repeat(capacity + 1) { scope.launch { bus.post(BusSignal.Toast(it + 1)) } }
         yield()
 
-        // A new collector attaches; the stuck one then leaves and frees the buffer.
         val received = Channel<Signal>(Channel.UNLIMITED)
         scope.launch { bus.signals.collect { received.send(it.provide()) } }
         yield()

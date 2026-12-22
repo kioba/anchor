@@ -56,8 +56,9 @@ internal val LocalSignals: ProvidableCompositionLocal<SignalSource> =
  *   a configuration change. A handler for another type leaves it held. Delivered signals are never replayed.
  * - Collection runs while the [LocalLifecycleOwner]'s lifecycle is at least [Lifecycle.State.STARTED]. When it
  *   falls below STARTED, collection stops, and a [block] that is still running is cancelled and not run again.
- *   Signals already handed to a collection that stops are lost, not held again. Collection starts again when
- *   the lifecycle is back at STARTED. It also stops when [HandleSignal] leaves the composition.
+ *   Signals already on their way to the stopped collection are lost: the one being handled, live signals waiting
+ *   in its buffer, and one posted just as it stops. Held signals it had not reached yet stay held. Collection
+ *   starts again when the lifecycle is back at STARTED. It also stops when [HandleSignal] leaves the composition.
  * - The latest [block] is used for every signal. Passing a new lambda does not restart collection.
  * - A [CancellationException] that [block] throws on its own, for example a timeout from `withTimeout`, ends the
  *   handling of that signal only. Later signals are still handled.

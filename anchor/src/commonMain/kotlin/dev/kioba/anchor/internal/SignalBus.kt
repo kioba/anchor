@@ -4,6 +4,7 @@ import dev.kioba.anchor.Signal
 import dev.kioba.anchor.SignalProvider
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -19,7 +20,7 @@ import kotlinx.coroutines.withContext
  *
  * A posted signal goes live to every attached collector that accepts it. If none does, it is held (at most
  * [capacity], oldest dropped) and handed once to the first accepting collector that attaches. Delivered signals are
- * never replayed.
+ * never replayed. [capacity] also sizes the buffer of each live stream.
  *
  * [signals] serves accept-all collectors and [signalsMatching] type-filtered ones. One lock guards the held
  * signals, the typed acceptors and the live-or-hold decision, so a signal is either held or live, never both. The
@@ -38,8 +39,15 @@ internal class SignalBus(
   private val typed = MutableSharedFlow<SignalProvider>(extraBufferCapacity = capacity)
 
   /**
-   * Delivers [provider] to the attached collectors that accept it, or holds it if none does. Suspends only while
-   * an accepting collector's buffer is full.
+   * Delivers [provider] to the attached collectors that accept it, or holds it if none does.
+   *
+   * The live-or-hold decision is taken under the lock, the emit after releasing it: the collectors counted under the
+   * lock are subscribed already, so the emit still reaches them. The exception is a collector that detaches in
+   * between. A typed collector frees its slot before it can take the lock to unregister, so a post in that window
+   * goes live to nobody and the signal is lost with the detaching collector, as the public contract states.
+   *
+   * Suspends while a collector of the stream it emits to is [capacity] signals behind (that stream's buffer is
+   * shared by all of its collectors, whatever they accept); never suspends to wait for a collector to attach.
    */
   suspend fun post(
     provider: SignalProvider,
@@ -55,7 +63,6 @@ internal class SignalBus(
         held.addLast(provider)
       }
     }
-    // The collectors counted above are subscribed already, so emitting after the lock still reaches them.
     if (toRaw) raw.emit(provider)
     if (toTyped) typed.emit(provider)
   }
@@ -64,10 +71,15 @@ internal class SignalBus(
   val signals: SharedFlow<SignalProvider> =
     raw.asSharedFlow().onSubscription {
       val drained = lock.withLock { held.toList().also { held.clear() } }
-      drained.forEach { emit(it) }
+      handOver(drained)
     }
 
-  /** Type-filtered stream; drains only held signals it [accepts]. */
+  /**
+   * Type-filtered stream; drains only held signals it [accepts].
+   *
+   * On completion the collection removes only its own registration, and only if it got that far: another
+   * collector may have registered an equal acceptor (the same non-capturing lambda), which must stay.
+   */
   fun signalsMatching(
     accepts: (Signal) -> Boolean,
   ): Flow<SignalProvider> =
@@ -85,16 +97,39 @@ internal class SignalBus(
                 held.addAll(rest)
                 match
               }
-            drained.forEach { emit(it) }
+            handOver(drained)
           }.filter { accepts(it.provide()) }
           .collect { emit(it) }
       } finally {
-        // Only this collection's own entry: another collector may have registered an equal acceptor.
         if (registered) {
           withContext(NonCancellable) { lock.withLock { typedAcceptors.remove(accepts) } }
         }
       }
     }
+
+  /**
+   * Emits the [drained] held signals in order. If the collection stops part-way, for example because its lifecycle
+   * fell below STARTED while a handler was running or because it only wanted the `first()` one, the signals it had
+   * not reached yet go back to the front of the held queue for the next accepting collector. The signal being
+   * handled when it stopped counts as delivered.
+   */
+  private suspend fun FlowCollector<SignalProvider>.handOver(
+    drained: List<SignalProvider>,
+  ) {
+    var next = 0
+    try {
+      while (next < drained.size) emit(drained[next++])
+    } finally {
+      if (next < drained.size) {
+        withContext(NonCancellable) {
+          lock.withLock {
+            held.addAll(0, drained.subList(next, drained.size))
+            while (held.size > capacity) held.removeFirst()
+          }
+        }
+      }
+    }
+  }
 
   internal companion object {
     const val HELD_CAPACITY: Int = 64

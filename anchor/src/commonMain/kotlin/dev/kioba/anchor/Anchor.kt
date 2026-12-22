@@ -87,8 +87,9 @@ public abstract class AnchorSink<R, S, Err> : Anchor<R, S, Err>()
    *
    * A posted signal is delivered to every collector that is attached and accepts it at the time of posting. If no
    * attached collector accepts it, the signal is held, up to 64 signals, dropping the oldest, and is delivered once
-   * to the first accepting collector that attaches afterwards. Delivered signals are never replayed. A signal
-   * already handed to a collector that is cancelled before processing it is lost.
+   * to the first accepting collector that attaches afterwards. Delivered signals are never replayed. When a
+   * collector is cancelled, the signals already on their way to it are lost: the one it was handling, live signals
+   * waiting in its buffer, and one posted just as it detaches. Held signals it had not reached yet stay held.
    *
    * A collector of this stream accepts every signal, so the first one to attach receives everything held,
    * whatever its type.
@@ -310,12 +311,16 @@ public interface SignalAnchor {
    *
    * A posted signal is delivered to every collector that is attached and accepts it at the time of posting. If no
    * attached collector accepts it, the signal is held, up to 64 signals, dropping the oldest, and is delivered once
-   * to the first accepting collector that attaches afterwards. Delivered signals are never replayed. A signal
-   * already handed to a collector that is cancelled before processing it is lost.
+   * to the first accepting collector that attaches afterwards. Delivered signals are never replayed. When a
+   * collector is cancelled, the signals already on their way to it are lost: the one it was handling, live signals
+   * waiting in its buffer, and one posted just as it detaches. Held signals it had not reached yet stay held.
    *
    * So a signal posted from `init`, before the UI collects, is not lost. Held signals live in memory only: anything
-   * that must survive process death belongs in state. Suspends only while an accepting collector's buffer of 64
-   * signals is full.
+   * that must survive process death belongs in state.
+   *
+   * `post` can suspend under back-pressure: when an attached collector is already 64 signals behind (for example a
+   * `HandleSignal` whose handler is still showing a snackbar), `post` waits until it catches up. The `HandleSignal`s
+   * of an Anchor share that buffer, so the slowest one decides. `post` never waits for a collector to attach.
    *
    * @param block A block that returns the [Signal] to post.
    *
