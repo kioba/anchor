@@ -1,4 +1,14 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
+
+/**
+ * Kotlin Multiplatform library setup shared by the published modules.
+ *
+ * Enables the Kotlin Gradle plugin's ABI validation for every published module:
+ * dumps are committed under `<module>/api/` and `checkKotlinAbi` runs as part of
+ * `check`. Declarations annotated with `@InternalAnchorApi` (plan 007, `BINARY`
+ * retention) are excluded from the dumps.
+ */
 
 plugins {
   id("org.jetbrains.kotlin.multiplatform")
@@ -7,6 +17,15 @@ plugins {
 
 kotlin {
   explicitApi()
+
+  @OptIn(ExperimentalAbiValidation::class)
+  abiValidation {
+    filters {
+      exclude {
+        annotatedWith.add("dev.kioba.anchor.InternalAnchorApi")
+      }
+    }
+  }
 
   compilerOptions {
     allWarningsAsErrors.set(true)

@@ -1,0 +1,29 @@
+public final class dev/kioba/anchor/compose/AnchorConsumerKt {
+	public static final fun AnchorConsumer (Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)V
+}
+
+public abstract interface class dev/kioba/anchor/compose/AnchorStateScope {
+	public abstract fun collectState (Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)Ljava/lang/Object;
+	public abstract fun getState (Landroidx/compose/runtime/Composer;I)Ldev/kioba/anchor/ViewState;
+}
+
+public final class dev/kioba/anchor/compose/AnchorStateScopeImpl : dev/kioba/anchor/compose/AnchorStateScope {
+	public static final field $stable I
+	public fun <init> (Lkotlinx/coroutines/flow/StateFlow;)V
+	public fun collectState (Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)Ljava/lang/Object;
+	public fun getState (Landroidx/compose/runtime/Composer;I)Ldev/kioba/anchor/ViewState;
+}
+
+public final class dev/kioba/anchor/compose/LocalScopeKt {
+	public static final fun getLocalAnchor ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun getLocalAnchors ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
+public final class dev/kioba/anchor/compose/LocalSignalKt {
+	public static final fun getLocalSignals ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
+public abstract interface class dev/kioba/anchor/compose/SignalSource {
+	public abstract fun signalsMatching (Lkotlin/jvm/functions/Function1;)Lkotlinx/coroutines/flow/Flow;
+}
+
