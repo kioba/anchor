@@ -1,0 +1,254 @@
+# Base-vs-head runtime benchmarks for every PR (plan 033, spec §4.2-4.5); report-only until METRICS_ENFORCE is 'true'.
+name: 'metrics'
+
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: 'Base ref (default: the latest release tag)'
+        required: false
+        default: ''
+      head:
+        description: 'Head ref'
+        required: false
+        default: 'master'
+
+concurrency:
+  group: metrics-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+env:
+  METRICS_ENFORCE: 'false'
+  BENCH_ROUNDS: '5'
+  BENCH_UNGATED: 'ContainerViewModelBenchmark'
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  scope:
+    name: 'metrics: scope'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      base_sha: ${{ steps.refs.outputs.base_sha }}
+      head_sha: ${{ steps.refs.outputs.head_sha }}
+      bench: ${{ steps.scope.outputs.bench }}
+      bench_sources_changed: ${{ steps.scope.outputs.bench_sources_changed }}
+    steps:
+      - name: checkout project
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.head || '' }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Resolve base and head
+        id: refs
+        env:
+          INPUT_BASE: ${{ inputs.base }}
+        run: |
+          HEAD_SHA=$(git rev-parse HEAD)
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            BASE_SHA=$(git rev-parse HEAD^1)
+          elif [ -n "$INPUT_BASE" ]; then
+            BASE_SHA=$(git rev-parse "${INPUT_BASE}^{commit}")
+          else
+            BASE_SHA=$(git rev-parse "$(git describe --tags --abbrev=0 HEAD)^{commit}")
+          fi
+          echo "base_sha=$BASE_SHA" >> "$GITHUB_OUTPUT"
+          echo "head_sha=$HEAD_SHA" >> "$GITHUB_OUTPUT"
+
+      - name: Decide what to measure
+        id: scope
+        env:
+          BASE_SHA: ${{ steps.refs.outputs.base_sha }}
+        run: bash scripts/metrics/scope.sh "$GITHUB_EVENT_NAME" "$BASE_SHA" HEAD >> "$GITHUB_OUTPUT"
+
+  build:
+    name: 'metrics: build ${{ matrix.side }}'
+    needs: scope
+    if: needs.scope.outputs.bench == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    continue-on-error: ${{ matrix.side == 'base' }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [base, head]
+    steps:
+      - name: checkout ${{ matrix.side }}
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.side == 'base' && needs.scope.outputs.base_sha || needs.scope.outputs.head_sha }}
+          persist-credentials: false
+
+      - name: set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '21'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build the benchmark jar
+        run: |
+          shopt -s nullglob
+          mkdir -p "$RUNNER_TEMP/metrics"
+          if [ ! -d anchor/src/desktopBenchmark ]; then
+            echo "no benchmarks in this tree" > "$RUNNER_TEMP/metrics/no-benchmarks.txt"
+            exit 0
+          fi
+          NETWORK_ERRORS='Could not (resolve|GET|HEAD|download)|Plugin \[id: .*\] was not found|Connection (reset|refused)|Read timed out|Connect timed out|Received status code 5[0-9][0-9]'
+          for attempt in 1 2; do
+            if ./gradlew :anchor:desktopBenchmarkBenchmarkJar --no-daemon 2>&1 | tee "$RUNNER_TEMP/gradle-$attempt.log"; then
+              break
+            fi
+            if [ "$attempt" -eq 1 ] && grep -qE "$NETWORK_ERRORS" "$RUNNER_TEMP/gradle-1.log"; then
+              echo "::warning::benchmark build hit a network error; retrying once"
+              continue
+            fi
+            exit 1
+          done
+          JARS=(anchor/build/benchmarks/desktopBenchmark/jars/*.jar)
+          if [ "${#JARS[@]}" -ne 1 ]; then echo "::error::expected one benchmark jar, found ${#JARS[@]}"; exit 1; fi
+          cp "${JARS[0]}" "$RUNNER_TEMP/metrics/jmh.jar"
+
+      - name: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: metrics-${{ matrix.side }}
+          path: ${{ runner.temp }}/metrics
+          retention-days: 7
+          overwrite: true
+
+  bench:
+    name: 'metrics: benchmark'
+    needs: [scope, build]
+    if: needs.scope.outputs.bench == 'true' && needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: checkout metrics scripts
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.scope.outputs.head_sha }}
+          sparse-checkout: scripts/metrics
+          persist-credentials: false
+
+      - name: set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '21'
+
+      - name: download jars
+        uses: actions/download-artifact@v4
+        with:
+          pattern: metrics-*
+          path: ${{ runner.temp }}/in
+
+      - name: Run base and head in alternating rounds
+        run: |
+          BASE_JAR="$RUNNER_TEMP/in/metrics-base/jmh.jar"
+          HEAD_JAR="$RUNNER_TEMP/in/metrics-head/jmh.jar"
+          [ -f "$BASE_JAR" ] || BASE_JAR=-
+          mkdir -p "$RUNNER_TEMP/bench"
+          if [ ! -f "$HEAD_JAR" ]; then
+            echo "head has no benchmarks" > "$RUNNER_TEMP/bench/no-benchmarks.txt"
+            exit 0
+          fi
+          bash scripts/metrics/run_ab.sh "$BASE_JAR" "$HEAD_JAR" "$RUNNER_TEMP/bench" "$BENCH_ROUNDS"
+
+      - name: upload results
+        uses: actions/upload-artifact@v4
+        with:
+          name: metrics-bench
+          path: ${{ runner.temp }}/bench
+          retention-days: 7
+          overwrite: true
+
+  gate:
+    name: 'metrics gate'
+    needs: [scope, build, bench]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: checkout project
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.scope.outputs.head_sha || github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: download results
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: metrics-*
+          path: ${{ runner.temp }}/in
+
+      - name: Self-test the comparator
+        run: python3 -m unittest discover -s scripts/metrics -p 'test_*.py'
+
+      - name: Compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          RESULTS: scope=${{ needs.scope.result }},build=${{ needs.build.result }},bench=${{ needs.bench.result }}
+          BENCH_WANTED: ${{ needs.scope.outputs.bench }}
+          SOURCES_CHANGED: ${{ needs.scope.outputs.bench_sources_changed }}
+          BASE_SHA: ${{ needs.scope.outputs.base_sha }}
+          HEAD_SHA: ${{ needs.scope.outputs.head_sha }}
+        run: |
+          LABELS=""
+          if [ -n "$PR" ]; then
+            LABELS=$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json labels --jq '[.labels[].name] | join(",")')
+          fi
+          python3 scripts/metrics/bench.py --in "$RUNNER_TEMP/in/metrics-bench" --ungated "$BENCH_UNGATED" \
+            --sources-changed "${SOURCES_CHANGED:-false}" --json bench.json --md bench.md
+          python3 scripts/metrics/gate.py --bench bench.json --bench-md bench.md --labels "$LABELS" \
+            --enforce "$METRICS_ENFORCE" --event "$GITHUB_EVENT_NAME" --bench-wanted "${BENCH_WANTED:-false}" \
+            --results "$RESULTS" --base "$BASE_SHA" --head "$HEAD_SHA" \
+            --out-md report.md --out-verdict verdict.txt
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: upload report
+        uses: actions/upload-artifact@v4
+        with:
+          name: metrics-report
+          path: |
+            report.md
+            bench.json
+          retention-days: 30
+          overwrite: true
+
+      - name: Comment on the pull request
+        if: ${{ success() && !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: bash scripts/metrics/comment.sh "$PR" report.md
+
+      - name: Gate
+        run: |
+          VERDICT=$(cat verdict.txt)
+          echo "metrics gate: $VERDICT"
+          [ "$VERDICT" = "pass" ]
