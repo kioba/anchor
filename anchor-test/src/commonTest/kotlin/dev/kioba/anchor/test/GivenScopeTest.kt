@@ -16,8 +16,6 @@ private data class GivenViewState(
   val label: String = "",
 ) : ViewState
 
-// -- PureAnchor fixtures (no error type) --
-
 private typealias PureGivenAnchor = Anchor<GivenEffect, GivenViewState, Nothing>
 
 private fun RememberAnchorScope.pureGivenAnchor(): PureGivenAnchor =
@@ -25,8 +23,6 @@ private fun RememberAnchorScope.pureGivenAnchor(): PureGivenAnchor =
     initialState = ::GivenViewState,
     effectScope = { GivenEffect() },
   )
-
-// -- Error-capable fixtures --
 
 private sealed interface GivenErr {
   data object NotFound : GivenErr

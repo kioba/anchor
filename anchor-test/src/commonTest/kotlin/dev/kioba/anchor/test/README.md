@@ -107,7 +107,7 @@ Each file defines its own private fixtures with unique names to avoid Kotlin sam
 ## Known Limitations
 
 ### `assertEffect` size mismatch
-`assertEffect` adds an `EffectAction` to `expectedActions` but does not consume from `actualActions` during verification. This causes a size mismatch (`expectedActions.size != actualActions.size`) when `assertEffect` is mixed with other assertions. Effects should be verified indirectly through their impact on state.
+`assertEffect` adds an `EffectAction` to `expectedActions` but does not consume from `actualActions` during verification. When the other assertions already match every recorded action, this fails the size check (`expectedActions.size != actualActions.size`); otherwise each `assertEffect` lets one trailing recorded action go unchecked. Pinned by `EffectTest.assertEffectFailsWhenOtherAssertionsMatchEveryAction` and `assertEffectLeavesATrailingActionUnchecked`. Effects should be verified indirectly through their impact on state.
 
 ### `GivenScope.effect { }` is a no-op
 `GivenScopeImpl.effects` list is populated by `given { effect { } }` but is never consumed by `AnchorTestScope.assert()`, nor for the outer `given` by `assertSequence()`. Only `effectScope { }` actually replaces the effect scope; only a step's `given { effect { } }` runs. Pinned by `GivenScopeTest`.
