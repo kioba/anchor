@@ -100,7 +100,7 @@ See https://gitmoji.dev for the full list.
 
 Avoid the generic `./gradlew publish` for releases: it publishes to every repository in `publishing.repositories`, which is Maven Central plus the `githubPackages` repository still declared in `convention-plugins/src/main/kotlin/dev.kioba.publish.gradle.kts`. CI stopped publishing to GitHub Packages in #232.
 
-Building needs no repository credentials: project dependencies resolve from `google()` and `mavenCentral()` (see `settings.gradle.kts`).
+Building needs no repository credentials: external dependencies resolve from `google()` and `mavenCentral()` (see `settings.gradle.kts`).
 
 ## Architecture
 
