@@ -11,7 +11,8 @@ import org.gradle.api.artifacts.result.UnresolvedDependencyResult
  * `gradle.lockfile`: Dependabot rewrites files with that name, and a human should see every change to what consumers
  * receive. `checkDependencySurface` runs in `check` and resolves the locked graphs; a graph that differs from the
  * lock state fails the task with the lock violation. To accept a change, run
- * `./gradlew checkDependencySurface --write-locks`, commit the lockfiles and add a CHANGELOG entry.
+ * `./gradlew checkDependencySurface --write-locks`, commit the lockfiles and note the change in the release notes
+ * (CHANGELOG.md once plan 027 adds it).
  *
  * Only the dependency graph is resolved, not the artifacts: Android runtime classpaths cannot select a single
  * artifact variant of a sibling project without an artifact view, and the graph is what the lock covers.
