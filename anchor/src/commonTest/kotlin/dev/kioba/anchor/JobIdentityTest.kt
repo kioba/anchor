@@ -31,7 +31,6 @@ class JobIdentityTest {
       launchedJob = job
       job.join()
 
-      // Print for debugging
       println("Launched job: $launchedJob")
       println("Context job: $contextJob")
       println("Identity matches: $identityMatches")
@@ -39,7 +38,6 @@ class JobIdentityTest {
       assertNotNull(contextJob, "Context job should not be null")
       assertNotNull(launchedJob, "Launched job should not be null")
 
-      // This assertion will tell us if the identity comparison works
       assertTrue(
         identityMatches ?: false,
         "coroutineContext[Job] should match the Job returned by launch. " +
@@ -47,6 +45,10 @@ class JobIdentityTest {
       )
     }
 
+  /**
+   * A finished job removes its own entry: if its cleanup did not recognise the
+   * entry as its own, the map would keep one entry after the call returns.
+   */
   @Test
   fun `verify cleanup identity check in cancellable pattern`() =
     runTest {
@@ -58,13 +60,10 @@ class JobIdentityTest {
           subscriptions = null,
         )
 
-      // Execute a job; the call returns once the job has completed and cleaned up
       anchor.cancellable("test") {
         delay(10)
       }
 
-      // If the identity check is broken, jobs.size would be 1
-      // If it works correctly, jobs.size should be 0
       println("Jobs map size after cleanup: ${anchor.jobs.size}")
       println("Jobs map contents: ${anchor.jobs}")
 

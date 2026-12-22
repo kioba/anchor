@@ -10,6 +10,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -31,7 +32,7 @@ import kotlin.test.assertTrue
  * delays cost no wall-clock time, interleavings are deterministic, and
  * `currentTime` shows whether a cancelled job was cut short or waited out.
  * Contention across real threads is covered by the JVM-only
- * `CancellableKeyIsolationTest` in `desktopTest`.
+ * `CancellableRealThreadTest` in `desktopTest`.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class CancellableTest {
@@ -56,34 +57,29 @@ class CancellableTest {
       val job1Cancelled = CompletableDeferred<Boolean>()
       val job2Completed = CompletableDeferred<Unit>()
 
-      // Start first job
       launch {
         anchor.cancellable("test") {
           job1Started.complete(Unit)
           try {
-            delay(1000) // Long delay
-            job1Cancelled.complete(false) // Should not reach here
+            delay(1000)
+            job1Cancelled.complete(false)
           } catch (e: CancellationException) {
-            job1Cancelled.complete(true) // Should be cancelled
+            job1Cancelled.complete(true)
             throw e
           }
         }
       }
 
-      // Wait for job1 to start
       job1Started.await()
 
-      // Start second job with same key (should cancel first)
       launch {
         anchor.cancellable("test") {
           job2Completed.complete(Unit)
         }
       }
 
-      // Wait for job2 to complete
       job2Completed.await()
 
-      // Verify job1 was cancelled rather than waited out
       assertTrue(job1Cancelled.await(), "First job should be cancelled")
       assertEquals(0, currentTime, "Second job should not wait out the first job's delay")
     }
@@ -92,7 +88,8 @@ class CancellableTest {
    * Test 2: Race Condition Prevention
    *
    * Verify that rapid concurrent calls with the same key don't cause race conditions.
-   * Only the latest job should complete.
+   * Only the latest job should complete: the calls interleave on the test dispatcher,
+   * so each call cancels its predecessor before that one runs.
    */
   @Test
   fun `cancellable prevents race condition with concurrent calls`() =
@@ -100,8 +97,6 @@ class CancellableTest {
       val anchor = createTestAnchor()
       val completedJobs = mutableListOf<Int>()
 
-      // Launch 100 concurrent jobs with the same key. They interleave on the test
-      // dispatcher, so each call cancels its predecessor before that one runs.
       val jobs =
         (1..100).map { jobId ->
           async {
@@ -112,10 +107,8 @@ class CancellableTest {
           }
         }
 
-      // Wait for all launches to complete
       jobs.awaitAll()
 
-      // Only ONE job should have completed: the last one
       assertEquals(
         listOf(100),
         completedJobs,
@@ -129,21 +122,19 @@ class CancellableTest {
    * Test 3: Memory Cleanup
    *
    * Verify that completed jobs are removed from the jobs map (no memory leak).
+   * Each call returns only after its job has completed and removed its own entry.
    */
   @Test
   fun `cancellable cleans up completed jobs from map`() =
     runTest {
       val anchor = createTestAnchor()
 
-      // Execute 100 jobs with different keys. Each call returns only after its
-      // job has completed and removed its own entry.
       repeat(100) { i ->
         anchor.cancellable("key-$i") {
           delay(10)
         }
       }
 
-      // Verify jobs map is empty (all cleaned up)
       assertEquals(
         0,
         anchor.jobs.size,
@@ -165,7 +156,6 @@ class CancellableTest {
       val job2Completed = CompletableDeferred<Unit>()
       val job3Completed = CompletableDeferred<Unit>()
 
-      // Launch jobs with different keys concurrently
       val caller1 =
         launch {
           anchor.cancellable("key1") {
@@ -192,7 +182,6 @@ class CancellableTest {
 
       joinAll(caller1, caller2, caller3)
 
-      // All three should complete, side by side rather than one after another
       assertTrue(job1Completed.isCompleted, "key1 job should complete")
       assertTrue(job2Completed.isCompleted, "key2 job should complete")
       assertTrue(job3Completed.isCompleted, "key3 job should complete")
@@ -209,7 +198,6 @@ class CancellableTest {
     runTest {
       val anchor = createTestAnchor()
 
-      // Launch job that throws exception; it propagates to the caller
       assertFailsWith<RuntimeException> {
         anchor.cancellable("exception-test") {
           delay(10)
@@ -217,27 +205,26 @@ class CancellableTest {
         }
       }
 
-      // Verify cleanup happened despite exception
       assertEquals(
         0,
         anchor.jobs.size,
         "Job should be cleaned up even after exception",
       )
 
-      // Verify we can still use cancellable (mutex not broken)
       val subsequentJobCompleted = CompletableDeferred<Unit>()
       anchor.cancellable("exception-test") {
         subsequentJobCompleted.complete(Unit)
       }
 
       subsequentJobCompleted.await()
-      // Success - subsequent calls work fine
     }
 
   /**
    * Test 6: Rapid Sequential Calls
    *
-   * Verify that rapid sequential calls (not concurrent) work correctly.
+   * Verify that rapid sequential calls (not concurrent) work correctly. Each call
+   * waits for its own job, so no call finds a running predecessor to cancel, and
+   * every job completes in order.
    */
   @Test
   fun `cancellable handles rapid sequential calls correctly`() =
@@ -245,8 +232,6 @@ class CancellableTest {
       val anchor = createTestAnchor()
       val completedJobs = mutableListOf<Int>()
 
-      // Make 10 sequential calls with the same key. Each call waits for its own
-      // job, so no call finds a running predecessor to cancel.
       repeat(10) { i ->
         anchor.cancellable("sequential") {
           delay(5)
@@ -254,10 +239,8 @@ class CancellableTest {
         }
       }
 
-      // Every job, up to the last one (9), should have completed in order
       assertEquals((0..9).toList(), completedJobs, "Every sequential job should complete")
 
-      // Jobs map should be empty
       assertEquals(0, anchor.jobs.size, "Jobs map should be empty")
     }
 
@@ -265,6 +248,8 @@ class CancellableTest {
    * Test 7: Job Cancellation Propagation
    *
    * Verify that when a job is cancelled, its internal coroutines are also cancelled.
+   * The internal coroutine is launched inside `coroutineScope`, so it is a child of
+   * the cancellable job and not of the test's own `launch`.
    */
   @Test
   fun `cancellable propagates cancellation to job internals`() =
@@ -273,12 +258,9 @@ class CancellableTest {
       val innerJobCancelled = CompletableDeferred<Boolean>()
       val innerJobStarted = CompletableDeferred<Unit>()
 
-      // Start first job with internal coroutine. coroutineScope makes the internal
-      // coroutine a child of the cancellable job, not of this test's launch.
       launch {
         anchor.cancellable("propagation-test") {
           coroutineScope {
-            // Launch internal work
             launch {
               innerJobStarted.complete(Unit)
               try {
@@ -293,17 +275,14 @@ class CancellableTest {
         }
       }
 
-      // Wait for the internal coroutine to start
       innerJobStarted.await()
 
-      // Cancel by starting new job with same key
       launch {
         anchor.cancellable("propagation-test") {
           delay(10)
         }
       }
 
-      // Verify internal job was cancelled
       assertTrue(
         innerJobCancelled.await(),
         "Internal coroutines should be cancelled when parent job is cancelled",
@@ -313,33 +292,34 @@ class CancellableTest {
   /**
    * Test 8: State Updates During Cancellation
    *
-   * Verify that state updates work correctly even during rapid cancellations.
+   * Verify that state updates work correctly even during rapid cancellations. Calls
+   * cancel their predecessor's block at its `delay`, after that block has updated the
+   * state, so only the latest block completes, all within one 10ms window, and
+   * the state holds the latest update.
    */
   @Test
   fun `cancellable allows state updates during rapid cancellations`() =
     runTest {
       val anchor = createTestAnchor()
+      val completedBlocks = mutableListOf<Int>()
 
-      // Make rapid calls that update state
       val callers =
         List(50) { i ->
           launch {
             anchor.cancellable("state-update") {
               anchor.reduce { copy(value = i) }
               delay(10)
+              completedBlocks.add(i)
             }
           }
         }
 
-      // Wait for every caller to return
       callers.joinAll()
 
-      // Each call cancelled its predecessor before that one ran, so only one
-      // 10ms block ran and the state holds the latest call's update
+      assertEquals(listOf(49), completedBlocks, "Only the latest call's block should complete")
       assertEquals(10, currentTime, "Rapid calls should cancel each other")
       assertEquals(49, anchor.state.value, "State should hold the latest update")
 
-      // Jobs map should be empty
       assertEquals(0, anchor.jobs.size, "All jobs should be cleaned up")
     }
 
@@ -347,7 +327,8 @@ class CancellableTest {
    * Test 9: Empty Jobs Map After Cancellation
    *
    * Verify that when a job is cancelled before it completes,
-   * it's removed from the jobs map.
+   * it's removed from the jobs map, and that it was cut short rather than left
+   * running: once the scheduler is idle, no virtual time has passed.
    */
   @Test
   fun `cancellable removes job from map when cancelled before completion`() =
@@ -355,26 +336,21 @@ class CancellableTest {
       val anchor = createTestAnchor()
       val job1Started = CompletableDeferred<Unit>()
 
-      // Start long-running job
       launch {
         anchor.cancellable("cancel-test") {
           job1Started.complete(Unit)
-          delay(1000) // Long delay
+          delay(1000)
         }
       }
 
       job1Started.await()
 
-      // Verify job is in map
       assertEquals(1, anchor.jobs.size, "Job should be in map while running")
 
-      // Cancel by starting new empty job; the call returns once it has completed
-      anchor.cancellable("cancel-test") {
-        // Empty - completes immediately
-      }
+      anchor.cancellable("cancel-test") {}
 
-      // Verify map is empty, and the first job was cut short rather than waited out
       assertEquals(0, anchor.jobs.size, "Job should be removed after cancellation")
+      advanceUntilIdle()
       assertEquals(0, currentTime, "First job should be cancelled, not waited out")
     }
 
@@ -389,7 +365,6 @@ class CancellableTest {
       val anchor = createTestAnchor()
       val jobsCompleted = mutableSetOf<String>()
 
-      // Launch 200 jobs with 20 different keys (10 jobs per key)
       val jobs =
         (1..200).map { i ->
           val key = "key-${i % 20}"
@@ -403,17 +378,14 @@ class CancellableTest {
 
       jobs.awaitAll()
 
-      // Exactly one job per key should have completed: the latest call for that key
       assertEquals(
         (181..200).map { i -> "key-${i % 20}-$i" }.toSet(),
         jobsCompleted,
         "Only the latest job for each key should complete",
       )
 
-      // The keys ran side by side: one 20ms window, not one per key
       assertEquals(20, currentTime, "Jobs with different keys should run concurrently")
 
-      // All jobs should be cleaned up
       assertEquals(
         0,
         anchor.jobs.size,
@@ -422,7 +394,6 @@ class CancellableTest {
     }
 }
 
-// Test fixtures
 internal data class TestState(
   val value: Int,
 ) : ViewState

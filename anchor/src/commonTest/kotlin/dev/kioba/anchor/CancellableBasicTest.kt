@@ -1,6 +1,6 @@
 package dev.kioba.anchor
-import dev.kioba.anchor.internal.AnchorRuntime
 
+import dev.kioba.anchor.internal.AnchorRuntime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -38,12 +38,11 @@ class CancellableBasicTest {
     val job1Cancelled = CompletableDeferred<Boolean>()
     val job2Completed = CompletableDeferred<Unit>()
 
-    // Start first job
     launch {
       anchor.cancellable("test") {
         job1Started.complete(Unit)
         try {
-          delay(100) // Short delay
+          delay(100)
           job1Cancelled.complete(false)
         } catch (e: CancellationException) {
           job1Cancelled.complete(true)
@@ -54,7 +53,6 @@ class CancellableBasicTest {
 
     job1Started.await()
 
-    // Start second job (should cancel first)
     launch {
       anchor.cancellable("test") {
         job2Completed.complete(Unit)
@@ -70,12 +68,10 @@ class CancellableBasicTest {
   fun `cancellable cleans up completed jobs`() = runTest {
     val anchor = createTestAnchor()
 
-    // Execute job; the call returns once the job has completed and cleaned up
     anchor.cancellable("test") {
       delay(10)
     }
 
-    // Verify cleanup
     assertEquals(0, anchor.jobs.size, "Jobs map should be empty after completion")
   }
 
@@ -101,7 +97,6 @@ class CancellableBasicTest {
 
     joinAll(caller1, caller2)
 
-    // Both should complete, side by side rather than one after another
     assertTrue(job1Completed.isCompleted, "key1 job should complete")
     assertTrue(job2Completed.isCompleted, "key2 job should complete")
     assertEquals(20, currentTime, "Jobs with different keys should run concurrently")
@@ -111,7 +106,6 @@ class CancellableBasicTest {
   fun `cancellable cleans up after exception`() = runTest {
     val anchor = createTestAnchor()
 
-    // The block's exception propagates to the caller
     assertFailsWith<RuntimeException> {
       anchor.cancellable("test") {
         delay(10)

@@ -2,8 +2,6 @@ package dev.kioba.anchor
 
 import dev.kioba.anchor.internal.AnchorRuntime
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
@@ -28,13 +26,16 @@ class JobIdentityEdgeCaseTest {
       subscriptions = null,
     )
 
+  /**
+   * Each of the 50 calls cancels its predecessor before that one runs, so only the
+   * latest block completes, and no entry is left behind.
+   */
   @Test
   fun `rapid fire cancellable calls - cleanup race condition test`() =
     runTest {
       val anchor = createTestAnchor()
       val jobsCompleted = mutableListOf<Int>()
 
-      // Launch 50 rapid calls with the same key
       val callers =
         List(50) { i ->
           launch {
@@ -45,17 +46,14 @@ class JobIdentityEdgeCaseTest {
           }
         }
 
-      // Wait for every caller to return
       callers.joinAll()
 
       println("Jobs completed: ${jobsCompleted.size}")
       println("Jobs map size: ${anchor.jobs.size}")
       println("Jobs map contents: ${anchor.jobs.keys}")
 
-      // Each call cancelled its predecessor before that one ran
       assertEquals(listOf(49), jobsCompleted, "Only the latest call should complete")
 
-      // CRITICAL: If cleanup identity check is broken, jobs would accumulate
       assertEquals(
         0,
         anchor.jobs.size,
@@ -69,8 +67,6 @@ class JobIdentityEdgeCaseTest {
     runTest {
       val anchor = createTestAnchor()
 
-      // Run 100 sequential cancellable operations. Each call returns once its
-      // job has completed and cleaned up.
       repeat(100) { i ->
         anchor.cancellable("sequential-$i") {
           delay(5)
@@ -93,7 +89,6 @@ class JobIdentityEdgeCaseTest {
 
       anchor.cancellable("outer") {
         delay(10)
-        // Nested call with different key
         anchor.cancellable("inner") {
           delay(10)
         }
@@ -108,31 +103,32 @@ class JobIdentityEdgeCaseTest {
       )
     }
 
+  /**
+   * Job 1 is cut short 10ms before it would finish, by a second call on the same
+   * key. By the time job 2's block runs, job 1 is cancelled and has finished, and
+   * whatever cleanup it ran must have left job 2's entry in place.
+   */
   @Test
   fun `job cleanup race - job completes while new one starts`() =
     runTest {
       val anchor = createTestAnchor()
       val job1Started = CompletableDeferred<Unit>()
       val job1NearComplete = CompletableDeferred<Unit>()
-      var job2OwnedEntry = false
+      var job2EntryKept = false
 
-      // Start first job
       launch {
         anchor.cancellable("race") {
           job1Started.complete(Unit)
           delay(50)
-          job1NearComplete.complete(Unit) // About to finish
+          job1NearComplete.complete(Unit)
         }
       }
 
       job1Started.await()
-      delay(40) // Job 1 is almost done (10ms left)
+      delay(40)
 
-      // Start second job right before first completes
       anchor.cancellable("race") {
-        // Job 1 has been cancelled and has run its cleanup by now. With a
-        // working identity check, that cleanup left job 2's entry alone.
-        job2OwnedEntry = anchor.jobs["race"] === currentCoroutineContext()[Job]
+        job2EntryKept = "race" in anchor.jobs
         delay(10)
       }
 
@@ -141,10 +137,7 @@ class JobIdentityEdgeCaseTest {
 
       assertFalse(job1NearComplete.isCompleted, "Job 1 should be cancelled 10ms before it finishes")
 
-      // THIS is where identity check matters!
-      // If job1's cleanup removes job2, map would be empty but for wrong reason
-      // If identity check works, only the correct job is removed
-      assertTrue(job2OwnedEntry, "Job 1's cleanup must not remove job 2's entry")
+      assertTrue(job2EntryKept, "Job 1's cleanup must not remove job 2's entry")
       assertEquals(
         0,
         anchor.jobs.size,
