@@ -89,6 +89,14 @@ See https://gitmoji.dev for the full list.
 ./gradlew check
 ```
 
+### Benchmarks
+
+```bash
+./gradlew :anchor:desktopBenchmarkSmokeBenchmark   # every benchmark once, quickly (~20 s)
+./gradlew :anchor:desktopBenchmarkBenchmark        # full local run
+# Sources: anchor/src/desktopBenchmark (internal access via associateWith). CI compares base vs head (plan 033).
+```
+
 ### Publishing
 
 ```bash
