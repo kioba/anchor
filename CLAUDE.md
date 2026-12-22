@@ -96,6 +96,15 @@ See https://gitmoji.dev for the full list.
 ./gradlew checkDependencySurface --write-locks   # accept a change; commit the lockfiles and note it in the release notes (CHANGELOG.md once plan 027 adds it)
 ```
 
+### Benchmarks
+
+```bash
+./gradlew :anchor:desktopBenchmarkSmokeBenchmark   # every benchmark once, quickly (~20 s)
+./gradlew :anchor:desktopBenchmarkBenchmark        # full local run
+# Sources: anchor/src/desktopBenchmark (internal access via associateWith). CI compares base vs head (plan 033).
+# `check` compiles the benchmark sources (compileBenchmarkKotlinDesktop) so they cannot rot; the JMH jar is built only by the metrics workflow.
+```
+
 ### Publishing
 
 ```bash
