@@ -15,24 +15,23 @@ import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import java.util.concurrent.atomic.AtomicInteger
 
-// Test harness for anchor-compose, on top of androidx.compose.ui.test.v2.runComposeUiTest.
-//
-// The v2 test host already provides a ViewModelStoreOwner and a RESUMED LifecycleOwner, so
-// RememberAnchor works unwrapped. Actions run on Dispatchers.Default and state is collected on
-// Dispatchers.Main (the Swing EDT, via kotlinx-coroutines-swing), so wait for results with
-// waitUntil rather than asserting right after triggering an action. Give every RememberAnchor in a
-// test its own customKey so each gets its own ViewModel.
-
 /**
  * A [LifecycleOwner] the test moves with [moveLifecycleTo], e.g. below STARTED and back.
  *
- * The test host's own owner stays RESUMED. Install this one with [setContentWithLifecycle].
+ * The test host's own owner stays RESUMED, and RememberAnchor works unwrapped on it. Install this
+ * one with [setContentWithLifecycle].
+ *
+ * Actions run on Dispatchers.Default and state is collected on Dispatchers.Main (the Swing EDT,
+ * via kotlinx-coroutines-swing), so wait for results with waitUntil rather than asserting right
+ * after triggering an action. Give every RememberAnchor in a test its own customKey so each gets
+ * its own ViewModel.
+ *
+ * [moveLifecycleTo] confines changes to the UI thread, where repeatOnLifecycle registers its
+ * observers, so the registry is created with `createUnsafe` to skip the main-thread check.
  */
 class TestLifecycleOwner(
   initialState: Lifecycle.State = Lifecycle.State.RESUMED,
 ) : LifecycleOwner {
-  // createUnsafe skips the main-thread check. moveLifecycleTo still confines changes to the UI
-  // thread, where repeatOnLifecycle registers its observers.
   internal val registry: LifecycleRegistry =
     LifecycleRegistry.createUnsafe(this).apply { currentState = initialState }
 

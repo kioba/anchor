@@ -24,9 +24,7 @@ import kotlin.reflect.KClass
 @PublishedApi
 internal val LocalAnchor: ProvidableCompositionLocal<AnchorScope<*, *>> =
   staticCompositionLocalOf {
-    AnchorScope<Effect, ViewState> { _ ->
-      // No-op default implementation for preview/testing
-    }
+    AnchorScope<Effect, ViewState> { _ -> }
   }
 
 /**

@@ -53,7 +53,6 @@ public inline fun <R : Effect, reified S : ViewState, Err : Any> anchor(
   return remember(scope, block) {
     {
       scope.execute {
-        // Safe cast: the scope was registered under S::class by RememberAnchor.
         @Suppress("UNCHECKED_CAST")
         (this as Anchor<R, S, Err>).block()
       }
@@ -109,7 +108,6 @@ public inline fun <R : Effect, reified S : ViewState, Err : Any, I> anchor(
   return remember(scope, block) {
     { i ->
       scope.execute {
-        // Safe cast: the scope was registered under S::class by RememberAnchor.
         @Suppress("UNCHECKED_CAST")
         (this as Anchor<R, S, Err>).block(i)
       }
@@ -163,7 +161,6 @@ public inline fun <R : Effect, reified S : ViewState, Err : Any, I, O> anchor(
   return remember(scope, block) {
     { i, o ->
       scope.execute {
-        // Safe cast: the scope was registered under S::class by RememberAnchor.
         @Suppress("UNCHECKED_CAST")
         (this as Anchor<R, S, Err>).block(i, o)
       }
@@ -202,7 +199,6 @@ public inline fun <R : Effect, reified S : ViewState, Err : Any, I, O, T> anchor
   return remember(scope, block) {
     { i, o, t ->
       scope.execute {
-        // Safe cast: the scope was registered under S::class by RememberAnchor.
         @Suppress("UNCHECKED_CAST")
         (this as Anchor<R, S, Err>).block(i, o, t)
       }

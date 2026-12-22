@@ -12,8 +12,6 @@ import dev.kioba.anchor.test.runAnchorTest
 import dev.kioba.anchor.test.scopes.AnchorStepScope
 import kotlin.test.Test
 
-// ── Composable step extensions ────────────────────────────────────────────────
-
 private fun AnchorStepScope<CounterEffect, CounterState, Nothing>.incrementStep() {
   on("increment") { increment() }
   verify("count incremented") {
@@ -30,8 +28,6 @@ private fun AnchorStepScope<CounterEffect, CounterState, Nothing>.decrementStep(
   }
 }
 
-// ── Tests ─────────────────────────────────────────────────────────────────────
-
 class CounterSequenceTest {
 
   /**
@@ -44,8 +40,8 @@ class CounterSequenceTest {
     runAnchorSequenceTest(RememberAnchorScope::counterAnchor) {
       given("start at count 5") { initialState { CounterState(count = 5) } }
 
-      step { incrementStep() }   // 5 → 6
-      step { decrementStep() }   // 6 → 5
+      step { incrementStep() }
+      step { decrementStep() }
     }
 
   /**
@@ -60,21 +56,21 @@ class CounterSequenceTest {
       step("increment 1") {
         on("increment") { increment() }
         verify("count incremented") {
-          assertState { copy(count = count.inc()) }   // 0 → 1
+          assertState { copy(count = count.inc()) }
           assertSignal { CounterSignal.Increment }
         }
       }
       step("increment 2") {
         on("increment") { increment() }
         verify("count incremented") {
-          assertState { copy(count = count.inc()) }   // 1 → 2
+          assertState { copy(count = count.inc()) }
           assertSignal { CounterSignal.Increment }
         }
       }
       step("increment 3") {
         on("increment") { increment() }
         verify("count incremented") {
-          assertState { copy(count = count.inc()) }   // 2 → 3
+          assertState { copy(count = count.inc()) }
           assertSignal { CounterSignal.Increment }
         }
       }
@@ -89,9 +85,9 @@ class CounterSequenceTest {
     runAnchorSequenceTest(RememberAnchorScope::counterAnchor) {
       given("start at count 0") { initialState { CounterState(count = 0) } }
 
-      step { incrementStep() }   // 0 → 1
-      step { incrementStep() }   // 1 → 2
-      step { decrementStep() }   // 2 → 1
+      step { incrementStep() }
+      step { incrementStep() }
+      step { decrementStep() }
     }
 
   /**
