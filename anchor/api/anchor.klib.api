@@ -136,7 +136,7 @@ final class <#A: dev.kioba.anchor/Effect, #B: dev.kioba.anchor/ViewState, #C: ko
     final val initialState // dev.kioba.anchor.internal/AnchorRuntime.initialState|{}initialState[0]
         final fun <get-initialState>(): kotlin/Function0<#B> // dev.kioba.anchor.internal/AnchorRuntime.initialState.<get-initialState>|<get-initialState>(){}[0]
     final val jobs // dev.kioba.anchor.internal/AnchorRuntime.jobs|{}jobs[0]
-        final fun <get-jobs>(): kotlin.collections/MutableMap<kotlin/Any, kotlinx.coroutines/Job> // dev.kioba.anchor.internal/AnchorRuntime.jobs.<get-jobs>|<get-jobs>(){}[0]
+        final fun <get-jobs>(): kotlin.collections/MutableMap<kotlin/Any, dev.kioba.anchor.internal/CancellableSlot> // dev.kioba.anchor.internal/AnchorRuntime.jobs.<get-jobs>|<get-jobs>(){}[0]
     final val signals // dev.kioba.anchor.internal/AnchorRuntime.signals|{}signals[0]
         final fun <get-signals>(): kotlinx.coroutines.flow/SharedFlow<dev.kioba.anchor/SignalProvider> // dev.kioba.anchor.internal/AnchorRuntime.signals.<get-signals>|<get-signals>(){}[0]
     final val state // dev.kioba.anchor.internal/AnchorRuntime.state|{}state[0]
@@ -215,6 +215,17 @@ final class <#A: kotlin/Any> dev.kioba.anchor/NativeStateFlow { // dev.kioba.anc
         final fun <get-value>(): #A // dev.kioba.anchor/NativeStateFlow.value.<get-value>|<get-value>(){}[0]
 
     final fun collect(kotlin/Function1<#A, kotlin/Unit>): dev.kioba.anchor/NativeCancellable // dev.kioba.anchor/NativeStateFlow.collect|collect(kotlin.Function1<1:0,kotlin.Unit>){}[0]
+}
+
+final class dev.kioba.anchor.internal/CancellableSlot { // dev.kioba.anchor.internal/CancellableSlot|null[0]
+    constructor <init>() // dev.kioba.anchor.internal/CancellableSlot.<init>|<init>(){}[0]
+
+    final var latest // dev.kioba.anchor.internal/CancellableSlot.latest|{}latest[0]
+        final fun <get-latest>(): kotlinx.coroutines/Job? // dev.kioba.anchor.internal/CancellableSlot.latest.<get-latest>|<get-latest>(){}[0]
+        final fun <set-latest>(kotlinx.coroutines/Job?) // dev.kioba.anchor.internal/CancellableSlot.latest.<set-latest>|<set-latest>(kotlinx.coroutines.Job?){}[0]
+    final var running // dev.kioba.anchor.internal/CancellableSlot.running|{}running[0]
+        final fun <get-running>(): kotlinx.coroutines/Job? // dev.kioba.anchor.internal/CancellableSlot.running.<get-running>|<get-running>(){}[0]
+        final fun <set-running>(kotlinx.coroutines/Job?) // dev.kioba.anchor.internal/CancellableSlot.running.<set-running>|<set-running>(kotlinx.coroutines.Job?){}[0]
 }
 
 final class dev.kioba.anchor.internal/RaiseToken { // dev.kioba.anchor.internal/RaiseToken|null[0]

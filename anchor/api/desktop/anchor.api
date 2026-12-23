@@ -201,6 +201,14 @@ public final class dev/kioba/anchor/internal/AnchorRuntime : dev/kioba/anchor/An
 	public final fun subscribe (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
+public final class dev/kioba/anchor/internal/CancellableSlot {
+	public fun <init> ()V
+	public final fun getLatest ()Lkotlinx/coroutines/Job;
+	public final fun getRunning ()Lkotlinx/coroutines/Job;
+	public final fun setLatest (Lkotlinx/coroutines/Job;)V
+	public final fun setRunning (Lkotlinx/coroutines/Job;)V
+}
+
 public abstract interface class dev/kioba/anchor/internal/ContainedScope {
 	public abstract fun getAnchor ()Ldev/kioba/anchor/Anchor;
 	public abstract fun getCoroutineScope ()Lkotlinx/coroutines/CoroutineScope;
