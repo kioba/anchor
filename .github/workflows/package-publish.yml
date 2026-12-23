@@ -59,7 +59,7 @@ jobs:
           GPG_PW: ${{ secrets.GPG_PASSWORD }}
 
       - name: set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: 'zulu'
           java-version: '21'
