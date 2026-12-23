@@ -19,7 +19,7 @@ jobs:
       contents: read
     steps:
       - name: checkout project
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Lint workflows (actionlint + shellcheck)
         run: docker run --rm -v "$PWD:/repo" --workdir /repo rhysd/actionlint:1.7.12 -color
