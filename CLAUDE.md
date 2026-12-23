@@ -105,6 +105,23 @@ See https://gitmoji.dev for the full list.
 # `check` compiles the benchmark sources (compileBenchmarkKotlinDesktop) so they cannot rot; the JMH jar is built only by the metrics workflow.
 ```
 
+### Benchmarks
+
+```bash
+./gradlew :anchor:desktopBenchmarkSmokeBenchmark   # every benchmark once, quickly (~20 s)
+./gradlew :anchor:desktopBenchmarkBenchmark        # full local run
+# Sources: anchor/src/desktopBenchmark (internal access via associateWith). CI compares base vs head (plan 033).
+# `check` compiles the benchmark sources (compileBenchmarkKotlinDesktop) so they cannot rot; the JMH jar is built only by the metrics workflow.
+```
+
+### Performance and size gate
+
+- The `metrics` workflow builds the benchmark jar for the PR's base and head, runs them in 5 interleaved rounds on one runner (`scripts/metrics/run_ab.sh`), and compares allocation (B/op, the fine-grained gate) and time (ns/op, coarse) per benchmark (`scripts/metrics/bench.py`). It posts one PR comment and a job summary; `ContainerViewModelBenchmark` rows are report-only. `EventBenchmark.emit` per-op numbers include about 1/512 of runtime start plus `subscribe()`, and `CancellableBenchmark.cancellable[mode=replace]` will step-change when PR #278 rewrites `cancellable`.
+- The `metrics gate` check runs in shadow mode until plan 033 G: threshold FAILs show as "would FAIL" and only infrastructure failures (head build, head benchmark crash or hang) fail it.
+- Local A/B, with the base built in a scratch worktree: `./gradlew :anchor:desktopBenchmarkBenchmarkJar` in each tree, then `bash scripts/metrics/run_ab.sh <base-jar> <head-jar> build/ab 3` and `python3 scripts/metrics/bench.py --in build/ab --ungated x --sources-changed false --json build/ab/b.json --md /dev/stdout`. Comparator tests: `python3 -m unittest discover -s scripts/metrics -p 'test_*.py'`.
+- Override an accepted regression with the PR label `perf-regression-accepted` (sizes: `size-increase-accepted`, plan 033 F), then **Re-run failed jobs**; the gate reads labels live.
+- Release drift report: Actions → metrics → Run workflow (defaults to `master` vs the latest release tag). Run it before `cut release` to catch creep that stays under the per-PR thresholds.
+
 ### Publishing
 
 ```bash
