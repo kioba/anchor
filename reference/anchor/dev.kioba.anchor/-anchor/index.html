@@ -1,0 +1,344 @@
+<!doctype html>
+<html class="no-js" lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
+    <title>Anchor</title>
+<link href="../../../images/logo-icon.svg" rel="icon" type="image/svg"><script>var pathToRoot = "../../../";</script>
+    <script>document.documentElement.classList.replace("no-js", "js");</script>
+    <script>const storage = localStorage.getItem("dokka-dark-mode")
+      if (storage == null) {
+        const osDarkSchemePreferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (osDarkSchemePreferred === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      } else {
+        const savedDarkMode = JSON.parse(storage)
+        if (savedDarkMode === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      }
+    </script>
+<script type="text/javascript" src="../../../scripts/sourceset_dependencies.js" async></script>
+<link href="../../../styles/style.css" rel="Stylesheet">
+<link href="../../../styles/main.css" rel="Stylesheet">
+<link href="../../../styles/prism.css" rel="Stylesheet">
+<link href="../../../styles/logo-styles.css" rel="Stylesheet">
+<link href="../../../ui-kit/ui-kit.min.css" rel="Stylesheet">
+<script type="text/javascript" src="../../../scripts/safe-local-storage_blocking.js"></script>
+<script type="text/javascript" src="../../../scripts/navigation-loader.js" async></script>
+<script type="text/javascript" src="../../../scripts/platform-content-handler.js" async></script>
+<script type="text/javascript" src="../../../scripts/main.js" defer></script>
+<script type="text/javascript" src="../../../scripts/prism.js" async></script>
+<script type="text/javascript" src="../../../ui-kit/ui-kit.min.js" defer></script></head>
+<body>
+<div class="root">
+    <header class="navigation theme-dark" id="navigation-wrapper" role="banner">
+<a class="library-name--link" href="../../../index.html" tabindex="1">
+                    Anchor
+            </a>        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle" type="button">Toggle table of contents
+        </button>
+        <div class="navigation-controls--break ui-kit_mobile-only"></div>
+        <div class="library-version" id="library-version">
+        </div>
+        <div class="navigation-controls">
+        <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
+                <button class="platform-tag platform-selector common-like" data-active="" aria-pressed="true" data-filter=":anchor/commonMain">common</button>
+            <div class="dropdown filter-section--dropdown" data-role="dropdown" id="filter-section-dropdown">
+                <button class="button button_dropdown filter-section--dropdown-toggle" role="combobox" data-role="dropdown-toggle" aria-controls="platform-tags-listbox" aria-haspopup="listbox" aria-expanded="false" aria-label="Toggle source sets"></button>
+                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox" aria-label="Target filter">
+                    <div class="dropdown--header"><span>Target filter</span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close target filter">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                        <li role="option" class="dropdown--option platform-selector-option common-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":anchor/commonMain" data-filter=":anchor/commonMain">
+                                <span class="checkbox--icon"></span>
+                                common
+                            </label>
+                        </li>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </ul>
+            <button class="navigation-controls--btn navigation-controls--btn_theme" id="theme-toggle-button" type="button">Switch theme
+            </button>
+            <div class="navigation-controls--btn navigation-controls--btn_search" id="searchBar" role="button">Search in
+                API
+            </div>
+        </div>
+    </header>
+    <div id="container">
+        <nav id="leftColumn" class="sidebar" data-item-type="SECTION" data-item-config="{&quot;defaultSize&quot;: 280, &quot;minSize&quot;: 200, &quot;maxSize&quot;: 400}">
+            <a class="toc--skip-link" href="#main">Skip to content</a>
+            <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
+                <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list" data-role="dropdown-listbox" aria-label="Table of contents">
+                    <div class="dropdown--header">
+                            <span>
+                                    Anchor
+                            </span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                    <div class="sidebar--inner" id="sideMenu"></div>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </nav>
+        <div id="resizer" class="resizer" data-item-type="BAR"></div>
+        <div id="main" data-item-type="SECTION" role="main">
+<div class="main-content" data-page-type="classlike" id="content" pageids="anchor::dev.kioba.anchor/Anchor///PointingToDeclaration//-1394290240">
+  <div class="breadcrumbs"><a href="../../index.html">anchor</a><span class="delimiter">/</span><a href="../index.html">dev.kioba.anchor</a><span class="delimiter">/</span><span class="current">Anchor</span></div>
+  <div class="cover ">
+    <h1 class="cover"><span><span>Anchor</span></span></h1>
+    <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":anchor/commonMain"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">class </span><a href="index.html">Anchor</a><span class="token operator">&lt;</span><a href="index.html">R</a><span class="token operator"> : </span><a href="../-effect/index.html">Effect</a><span class="token punctuation">, </span><a href="index.html">S</a><span class="token operator"> : </span><a href="../-view-state/index.html">ViewState</a><span class="token punctuation">, </span><a href="index.html">Err</a><span class="token operator"> : </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-any/index.html">Any</a><span class="token operator">&gt;</span> : <a href="../-base-anchor-scope/index.html">BaseAnchorScope</a><span class="token operator">&lt;</span><a href="index.html">R</a><span class="token punctuation">, </span><a href="index.html">S</a><span class="token operator">&gt; </span>, <a href="../-cancellable-anchor/index.html">CancellableAnchor</a><span class="token operator">&lt;</span><a href="index.html">R</a><span class="token punctuation">, </span><a href="index.html">S</a><span class="token punctuation">, </span><a href="index.html">Err</a><span class="token operator">&gt; </span>, <a href="../-raise/index.html">Raise</a><span class="token operator">&lt;</span><a href="index.html">Err</a><span class="token operator">&gt; </span>, <a href="../-defect-anchor/index.html">DefectAnchor</a><span class="token operator">&lt;</span><a href="index.html">Err</a><span class="token operator">&gt; </span><span class="source-link-wrapper"><span class="source-link" data-element-type="source-link">(<a href="https://github.com/kioba/anchor/tree/master/anchor/src/commonMain/kotlin/dev/kioba/anchor/Anchor.kt#L130">source</a>)</span></span></div><p class="paragraph">The core interface of the Anchor architecture.</p><p class="paragraph">An Anchor manages the state of a component and handles side effects. It combines state management, effect execution, cancellation, and event/signal emission.</p><h4 class="tableheader">Type Parameters</h4><div class="table"><div class="table-row table-row_content" data-filterable-current=":anchor/commonMain" data-filterable-set=":anchor/commonMain"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><u><span><span>R</span></span></u></div></span></div><div><div class="title"><p class="paragraph">The <a href="../-effect/index.html">Effect</a> type providing dependencies for side effects.</p></div></div></div></div><div class="table-row table-row_content" data-filterable-current=":anchor/commonMain" data-filterable-set=":anchor/commonMain"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><u><span><span>S</span></span></u></div></span></div><div><div class="title"><p class="paragraph">The <a href="../-view-state/index.html">ViewState</a> type representing the UI state.</p></div></div></div></div><div class="table-row table-row_content" data-filterable-current=":anchor/commonMain" data-filterable-set=":anchor/commonMain"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><u><span><span>Err</span></span></u></div></span></div><div><div class="title"><p class="paragraph">The domain error type. Use <a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-nothing/index.html">Nothing</a> when no domain errors are needed.</p></div></div></div></div></div><h4 class="tableheader">Inheritors</h4><div class="table"><div class="table-row table-row_content" data-filterable-current=":anchor/commonMain" data-filterable-set=":anchor/commonMain"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><a href="../-anchor-sink/index.html">AnchorSink</a></div></span></div><div></div></div></div></div></div></div>
+  </div>
+  <div class="tabbedcontent">
+    <div class="tabs-section" tabs-section="tabs-section"><button class="section-tab" data-active="" data-togglable="CONSTRUCTOR,TYPE,PROPERTY,FUNCTION">Members</button><button class="section-tab" data-togglable="CONSTRUCTOR,TYPE,PROPERTY,FUNCTION,EXTENSION_PROPERTY,EXTENSION_FUNCTION">Members &amp; Extensions</button></div>
+    <div class="tabs-section-body">
+      <div data-togglable="CONSTRUCTOR">
+        <h2 class="tableheader">Constructors</h2>
+        <div class="table"><a data-name="2039117297%2FConstructors%2F-1394290240" anchor-label="Anchor" id="2039117297%2FConstructors%2F-1394290240" data-filterable-set=":anchor/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="CONSTRUCTOR" data-filterable-current=":anchor/commonMain" data-filterable-set=":anchor/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-anchor.html"><span><span>Anchor</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="2039117297%2FConstructors%2F-1394290240"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":anchor/commonMain"><div class="symbol monospace"><span class="token keyword">constructor</span><span class="token punctuation">(</span><span class="token punctuation">)</span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="PROPERTY">
+        <h2 class="tableheader">Properties</h2>
+        <div class="table"><a data-name="1610053144%2FProperties%2F-1394290240" anchor-label="state" id="1610053144%2FProperties%2F-1394290240" data-filterable-set=":anchor/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":anchor/commonMain" data-filterable-set=":anchor/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../-state-anchor/state.html"><span><span>state</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1610053144%2FProperties%2F-1394290240"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":anchor/commonMain"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="../-state-anchor/state.html">state</a><span class="token operator">: </span><a href="index.html">S</a></div><div class="brief "><p class="paragraph">The current state.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="FUNCTION">
+        <h2 class="tableheader">Functions</h2>
+        <div class="table"><a data-name="1163288625%2FFunctions%2F-1394290240" anchor-label="cancellable" id="1163288625%2FFunctions%2F-1394290240" data-filterable-set=":anchor/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":anchor/commonMain" data-filterable-set=":anchor/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../-cancellable-anchor/cancellable.html"><span><span>cancellable</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1163288625%2FFunctions%2F-1394290240"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":anchor/commonMain"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="../-cancellable-anchor/cancellable.html"><span class="token function">cancellable</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">key<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-any/index.html">Any</a><span class="token punctuation">, </span></span><span class="parameter ">block<span class="token operator">: </span><span class="token keyword">suspend </span><a href="index.html">Anchor</a><span class="token operator">&lt;</span><a href="index.html">R</a><span class="token punctuation">, </span><a href="index.html">S</a><span class="token punctuation">, </span><a href="index.html">Err</a><span class="token operator">&gt;</span><span class="token punctuation">.</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-unit/index.html">Unit</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Executes a block that can be cancelled by its <a href="../-cancellable-anchor/cancellable.html">key</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-2039595034%2FFunctions%2F-1394290240" anchor-label="effect" id="-2039595034%2FFunctions%2F-1394290240" data-filterable-set=":anchor/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":anchor/commonMain" data-filterable-set=":anchor/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../-effect-anchor/effect.html"><span><span>effect</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-2039595034%2FFunctions%2F-1394290240"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":anchor/commonMain"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">suspend </span><span class="token keyword">fun </span><span class="token operator">&lt;</span><a href="../-effect-anchor/effect.html">T</a><span class="token operator">&gt; </span><a href="../-effect-anchor/effect.html"><span class="token function">effect</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">coroutineContext<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.coroutines/-coroutine-context/index.html">CoroutineContext</a><span class="token operator"> = </span>Dispatchers.IO<span class="token punctuation">, </span></span><span class="parameter ">block<span class="token operator">: </span><span class="token keyword">suspend </span><a href="index.html">R</a><span class="token punctuation">.</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="../../../anchor/dev.kioba.anchor/-anchor/effect.html">T</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="../../../anchor/dev.kioba.anchor/-anchor/effect.html">T</a></div><div class="brief "><p class="paragraph">Executes a side effect block using the provided effect dependencies.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="995976725%2FFunctions%2F-1394290240" anchor-label="emit" id="995976725%2FFunctions%2F-1394290240" data-filterable-set=":anchor/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":anchor/commonMain" data-filterable-set=":anchor/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../-subscription-anchor/emit.html"><span><span>emit</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="995976725%2FFunctions%2F-1394290240"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":anchor/commonMain"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="../-subscription-anchor/emit.html"><span class="token function">emit</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">block<span class="token operator">: </span><a href="../-subscription-scope/index.html">SubscriptionScope</a><span class="token punctuation">.</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="../-event/index.html">Event</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Emits an internal event to every <code class="lang-kotlin">connect</code> handler.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="774901863%2FFunctions%2F-1394290240" anchor-label="ensure" id="774901863%2FFunctions%2F-1394290240" data-filterable-set=":anchor/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":anchor/commonMain" data-filterable-set=":anchor/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../-raise/ensure.html"><span><span>ensure</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="774901863%2FFunctions%2F-1394290240"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":anchor/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">fun </span><a href="../-raise/ensure.html"><span class="token function">ensure</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">condition<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a><span class="token punctuation">, </span></span><span class="parameter ">error<span class="token operator">: </span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="index.html">Err</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Ensures that <a href="../-raise/ensure.html">condition</a> is true, otherwise raises a domain error.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1490179549%2FFunctions%2F-1394290240" anchor-label="getOrRaise" id="1490179549%2FFunctions%2F-1394290240" data-filterable-set=":anchor/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":anchor/commonMain" data-filterable-set=":anchor/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../-raise/get-or-raise.html"><span>get</span><wbr><span>Or</span><wbr><span><span>Raise</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1490179549%2FFunctions%2F-1394290240"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":anchor/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">fun </span><span class="token operator">&lt;</span><a href="../-raise/get-or-raise.html">T</a><span class="token operator">&gt; </span><a href="../-recover/index.html">Recover</a><span class="token operator">&lt;</span><a href="index.html">Err</a><span class="token punctuation">, </span><a href="../../../anchor/dev.kioba.anchor/-anchor/get-or-raise.html">T</a><span class="token operator">&gt;</span><span class="token punctuation">.</span><a href="../-raise/get-or-raise.html"><span class="token function">getOrRaise</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="../../../anchor/dev.kioba.anchor/-anchor/get-or-raise.html">T</a></div><div class="brief "><p class="paragraph">Unwraps a <a href="../-recover/-ok/index.html">Recover.Ok</a> value or re-raises the <a href="../-recover/-error/index.html">Recover.Error</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1577526029%2FFunctions%2F-1394290240" anchor-label="orDie" id="-1577526029%2FFunctions%2F-1394290240" data-filterable-set=":anchor/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":anchor/commonMain" data-filterable-set=":anchor/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../-defect-anchor/or-die.html"><span>or</span><wbr><span><span>Die</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1577526029%2FFunctions%2F-1394290240"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":anchor/commonMain"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">fun </span><a href="../-defect-anchor/or-die.html"><span class="token function">orDie</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">error<span class="token operator">: </span><a href="index.html">Err</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-nothing/index.html">Nothing</a></div><div class="brief "><p class="paragraph">Escalates a domain error to a defect.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1115592654%2FFunctions%2F-1394290240" anchor-label="orDie" id="1115592654%2FFunctions%2F-1394290240" data-filterable-set=":anchor/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_FUNCTION" data-filterable-current=":anchor/commonMain" data-filterable-set=":anchor/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../or-die.html"><span>or</span><wbr><span><span>Die</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1115592654%2FFunctions%2F-1394290240"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":anchor/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><span class="token operator">&lt;</span><a href="../or-die.html">Err</a><span class="token operator"> : </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-any/index.html">Any</a><span class="token punctuation">, </span><a href="../or-die.html">T</a><span class="token operator">&gt; </span><a href="../-defect-anchor/index.html">DefectAnchor</a><span class="token operator">&lt;</span><a href="../or-die.html">Err</a><span class="token operator">&gt;</span><span class="token punctuation">.</span><a href="../or-die.html"><span class="token function">orDie</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">result<span class="token operator">: </span><a href="../-recover/index.html">Recover</a><span class="token operator">&lt;</span><a href="../or-die.html">Err</a><span class="token punctuation">, </span><a href="../or-die.html">T</a><span class="token operator">&gt;</span></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="../or-die.html">T</a></div><div class="brief "><p class="paragraph">Escalates the error to a defect via <a href="../-defect-anchor/or-die.html">DefectAnchor.orDie</a>, or returns the success value.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="604987432%2FFunctions%2F-1394290240" anchor-label="post" id="604987432%2FFunctions%2F-1394290240" data-filterable-set=":anchor/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":anchor/commonMain" data-filterable-set=":anchor/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../-signal-anchor/post.html"><span><span>post</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="604987432%2FFunctions%2F-1394290240"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":anchor/commonMain"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="../-signal-anchor/post.html"><span class="token function">post</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">block<span class="token operator">: </span><a href="../-signal-scope/index.html">SignalScope</a><span class="token punctuation">.</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="../-signal/index.html">Signal</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Posts a signal that can be handled by the UI.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1743404284%2FFunctions%2F-1394290240" anchor-label="raise" id="-1743404284%2FFunctions%2F-1394290240" data-filterable-set=":anchor/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":anchor/commonMain" data-filterable-set=":anchor/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../-raise/raise.html"><span><span>raise</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1743404284%2FFunctions%2F-1394290240"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":anchor/commonMain"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">fun </span><a href="../-raise/raise.html"><span class="token function">raise</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">error<span class="token operator">: </span><a href="index.html">Err</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-nothing/index.html">Nothing</a></div><div class="brief "><p class="paragraph">Short-circuits execution with a domain error.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="2098172898%2FFunctions%2F-1394290240" anchor-label="recover" id="2098172898%2FFunctions%2F-1394290240" data-filterable-set=":anchor/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_FUNCTION" data-filterable-current=":anchor/commonMain" data-filterable-set=":anchor/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../recover.html"><span><span>recover</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="2098172898%2FFunctions%2F-1394290240"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":anchor/commonMain"><div class="symbol monospace"><span class="token keyword">inline suspend </span><span class="token keyword">fun </span><span class="token operator">&lt;</span><a href="../recover.html">R</a><span class="token operator"> : </span><a href="../-effect/index.html">Effect</a><span class="token punctuation">, </span><a href="../recover.html">S</a><span class="token operator"> : </span><a href="../-view-state/index.html">ViewState</a><span class="token punctuation">, </span><a href="../recover.html">Err</a><span class="token operator"> : </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-any/index.html">Any</a><span class="token punctuation">, </span><a href="../recover.html">T</a><span class="token operator">&gt; </span><a href="index.html">Anchor</a><span class="token operator">&lt;</span><a href="../recover.html">R</a><span class="token punctuation">, </span><a href="../recover.html">S</a><span class="token punctuation">, </span><a href="../recover.html">Err</a><span class="token operator">&gt;</span><span class="token punctuation">.</span><a href="../recover.html"><span class="token function">recover</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">crossinline </span>block<span class="token operator">: </span><span class="token keyword">suspend </span><a href="index.html">Anchor</a><span class="token operator">&lt;</span><a href="../recover.html">R</a><span class="token punctuation">, </span><a href="../recover.html">S</a><span class="token punctuation">, </span><a href="../recover.html">Err</a><span class="token operator">&gt;</span><span class="token punctuation">.</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="../recover.html">T</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="../-recover/index.html">Recover</a><span class="token operator">&lt;</span><a href="../recover.html">Err</a><span class="token punctuation">, </span><a href="../recover.html">T</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Executes <a href="../recover.html">block</a> on this <a href="index.html">Anchor</a> and catches any <a href="../-raised-exception/index.html">RaisedException</a>, wrapping the outcome in a <a href="../-recover/index.html">Recover</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1454132617%2FFunctions%2F-1394290240" anchor-label="reduce" id="-1454132617%2FFunctions%2F-1394290240" data-filterable-set=":anchor/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":anchor/commonMain" data-filterable-set=":anchor/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../-mutable-state-anchor/reduce.html"><span><span>reduce</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1454132617%2FFunctions%2F-1394290240"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":anchor/commonMain"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">fun </span><a href="../-mutable-state-anchor/reduce.html"><span class="token function">reduce</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">reducer<span class="token operator">: </span><a href="index.html">S</a><span class="token punctuation">.</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="index.html">S</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Updates the state using the provided reducer.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="985267750%2FFunctions%2F-1394290240" anchor-label="withState" id="985267750%2FFunctions%2F-1394290240" data-filterable-set=":anchor/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":anchor/commonMain" data-filterable-set=":anchor/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../-state-anchor/with-state.html"><span>with</span><wbr><span><span>State</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="985267750%2FFunctions%2F-1394290240"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":anchor/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">fun </span><span class="token operator">&lt;</span><a href="../-state-anchor/with-state.html">T</a><span class="token operator">&gt; </span><a href="../-state-anchor/with-state.html"><span class="token function">withState</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">block<span class="token operator">: </span><a href="index.html">S</a><span class="token punctuation">.</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="../../../anchor/dev.kioba.anchor/-anchor/with-state.html">T</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="../../../anchor/dev.kioba.anchor/-anchor/with-state.html">T</a></div><div class="brief "><p class="paragraph">Executes a block with the current state as a receiver.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    <div class="footer">
+        <div class="footer--container">
+            <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
+            <div class="footer--content">
+                <div>
+                    <span>Generated by </span>
+                    <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
+                        Dokka
+                    </a>
+                    <div>© 2026 Copyright</div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

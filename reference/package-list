@@ -1,0 +1,11 @@
+$dokka.format:html-v1
+$dokka.linkExtension:html
+
+module:anchor
+dev.kioba.anchor
+dev.kioba.anchor.viewmodel
+module:anchor-compose
+dev.kioba.anchor.compose
+module:anchor-test
+dev.kioba.anchor.test
+dev.kioba.anchor.test.scopes
