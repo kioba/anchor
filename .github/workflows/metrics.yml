@@ -130,7 +130,7 @@ jobs:
 
       - name: upload
         if: needs.scope.outputs.bench == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: metrics-${{ matrix.side }}
           path: ${{ runner.temp }}/metrics
@@ -158,7 +158,7 @@ jobs:
 
       - name: upload sizes
         if: needs.scope.outputs.size == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: sizes-${{ matrix.side }}
           path: ${{ runner.temp }}/sizes
@@ -206,7 +206,7 @@ jobs:
           bash scripts/metrics/run_ab.sh "$BASE_JAR" "$HEAD_JAR" "$RUNNER_TEMP/bench" "$BENCH_ROUNDS"
 
       - name: upload results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: metrics-bench
           path: ${{ runner.temp }}/bench
@@ -284,7 +284,7 @@ jobs:
           cat report.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: upload report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: metrics-report
           path: |
